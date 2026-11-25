@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from '../session/SessionProvider';
-import { createGroup, joinGroup, listMembers, type Group, type Member } from '../services/groups';
+import {
+  createGroup,
+  joinGroup,
+  leaveGroup,
+  listMembers,
+  type Group,
+  type Member,
+} from '../services/groups';
 import { ApiError } from '../services/http';
 import { loadGroups, saveGroups } from '../storage/groups';
 
@@ -110,6 +117,42 @@ export default function useGroups() {
     }
   }
 
+  async function leave(group: Group): Promise<boolean> {
+    if (!session || pending.current) return false;
+    const controller = new AbortController();
+    pending.current = controller;
+    setBusy(true);
+    setMessage('');
+    try {
+      try {
+        await leaveGroup(session.token, group.id, controller.signal);
+      } catch (error) {
+        // 404: the membership is already gone on the server, so just forget it locally.
+        if (!(error instanceof ApiError && error.status === 404)) throw error;
+      }
+      if (controller.signal.aborted) return false;
+      const next = groups.filter((item) => item.id !== group.id);
+      setGroups(next);
+      if (selected?.id === group.id) {
+        setMembers([]);
+        setVerified(false);
+        setSelected(next[0] ?? null);
+      }
+      try {
+        await saveGroups(session.userID, next);
+      } catch {
+        setMessage('You left the group, but this device could not update its saved list.');
+      }
+      return true;
+    } catch (error) {
+      if (!controller.signal.aborted) handleError(error);
+      return false;
+    } finally {
+      pending.current = null;
+      setBusy(false);
+    }
+  }
+
   function select(group: Group | null) {
     setMessage('');
     setVerified(false);
@@ -131,6 +174,7 @@ export default function useGroups() {
     message,
     setMessage,
     submit,
+    leave,
     select,
     refresh,
   };

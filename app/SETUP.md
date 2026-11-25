@@ -30,13 +30,16 @@ From `app/`, copy `.env.example` to `.env` **if you do not already have a `.env`
 Keep any existing values you need, and fill in:
 
 ```dotenv
-EXPO_PUBLIC_API_URL=http://localhost:8080
+EXPO_PUBLIC_API_URL=
 GOOGLE_MAPS_ANDROID_API_KEY=your_android_sdk_key
 GOOGLE_MAPS_IOS_API_KEY=your_ios_sdk_key
 RALLY_APP_ID=com.rally.app
 ```
 
-- iOS simulator: the gateway can use `http://localhost:8080`.
+- Local development: leave `EXPO_PUBLIC_API_URL` empty. The app reuses the host it
+  loaded its bundle from (the Mac running Metro) on port 8080, so simulators and a
+  phone on the same Wi-Fi all work without editing `.env`.
+- iOS simulator: `http://localhost:8080` also works if you want to pin it.
 - Android emulator: use `http://10.0.2.2:8080`.
 - Physical phone: use your computer's LAN IP (for example `http://192.168.1.42:8080`),
   keep both devices on the same network, and allow port 8080 through the firewall.
@@ -56,10 +59,11 @@ From the repository root:
 make up
 ```
 
-In another terminal at the repository root:
+This builds and starts the databases, services, and the HTTP gateway on port 8080.
+To watch API calls from the app as they arrive, run in another terminal:
 
 ```sh
-go run ./gateway/cmd/server
+make api-logs
 ```
 
 ## 4. Build and run the native app

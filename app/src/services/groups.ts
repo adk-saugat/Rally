@@ -55,3 +55,7 @@ export async function listMembers(
     return { user_id: member.user_id, first_name: member.first_name, email: member.email };
   });
 }
+
+export async function leaveGroup(token: string, id: string, signal?: AbortSignal): Promise<void> {
+  await request(`/groups/${encodeURIComponent(id)}/leave`, { method: 'POST', token, signal });
+}
