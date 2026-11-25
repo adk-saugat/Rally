@@ -51,6 +51,7 @@ func main() {
 	router.POST("/groups", groupHandler.CreateGroup)
 	router.POST("/groups/join", groupHandler.JoinGroup)
 	router.GET("/groups/:group_id/members", groupHandler.ListMembers)
+	router.POST("/groups/:group_id/leave", groupHandler.LeaveGroup)
 	router.GET("/groups/:group_id/ws", locationHandler.LocationStream)
 
 	httpServer := &http.Server{

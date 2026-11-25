@@ -389,6 +389,86 @@ func (x *IsMemberResponse) GetIsMember() bool {
 	return false
 }
 
+type LeaveGroupRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	GroupId       string                 `protobuf:"bytes,1,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LeaveGroupRequest) Reset() {
+	*x = LeaveGroupRequest{}
+	mi := &file_group_v1_group_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LeaveGroupRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LeaveGroupRequest) ProtoMessage() {}
+
+func (x *LeaveGroupRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_group_v1_group_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LeaveGroupRequest.ProtoReflect.Descriptor instead.
+func (*LeaveGroupRequest) Descriptor() ([]byte, []int) {
+	return file_group_v1_group_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *LeaveGroupRequest) GetGroupId() string {
+	if x != nil {
+		return x.GroupId
+	}
+	return ""
+}
+
+type LeaveGroupResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LeaveGroupResponse) Reset() {
+	*x = LeaveGroupResponse{}
+	mi := &file_group_v1_group_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LeaveGroupResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LeaveGroupResponse) ProtoMessage() {}
+
+func (x *LeaveGroupResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_group_v1_group_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LeaveGroupResponse.ProtoReflect.Descriptor instead.
+func (*LeaveGroupResponse) Descriptor() ([]byte, []int) {
+	return file_group_v1_group_proto_rawDescGZIP(), []int{9}
+}
+
 type User struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -400,7 +480,7 @@ type User struct {
 
 func (x *User) Reset() {
 	*x = User{}
-	mi := &file_group_v1_group_proto_msgTypes[8]
+	mi := &file_group_v1_group_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -412,7 +492,7 @@ func (x *User) String() string {
 func (*User) ProtoMessage() {}
 
 func (x *User) ProtoReflect() protoreflect.Message {
-	mi := &file_group_v1_group_proto_msgTypes[8]
+	mi := &file_group_v1_group_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -425,7 +505,7 @@ func (x *User) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use User.ProtoReflect.Descriptor instead.
 func (*User) Descriptor() ([]byte, []int) {
-	return file_group_v1_group_proto_rawDescGZIP(), []int{8}
+	return file_group_v1_group_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *User) GetUserId() string {
@@ -473,17 +553,22 @@ const file_group_v1_group_proto_rawDesc = "" +
 	"\x0fIsMemberRequest\x12\x19\n" +
 	"\bgroup_id\x18\x01 \x01(\tR\agroupId\"/\n" +
 	"\x10IsMemberResponse\x12\x1b\n" +
-	"\tis_member\x18\x01 \x01(\bR\bisMember\"T\n" +
+	"\tis_member\x18\x01 \x01(\bR\bisMember\".\n" +
+	"\x11LeaveGroupRequest\x12\x19\n" +
+	"\bgroup_id\x18\x01 \x01(\tR\agroupId\"\x14\n" +
+	"\x12LeaveGroupResponse\"T\n" +
 	"\x04User\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12\x1d\n" +
 	"\n" +
-	"first_name\x18\x03 \x01(\tR\tfirstName2\xaf\x02\n" +
+	"first_name\x18\x03 \x01(\tR\tfirstName2\xf8\x02\n" +
 	"\fGroupService\x12J\n" +
 	"\vCreateGroup\x12\x1c.group.v1.CreateGroupRequest\x1a\x1d.group.v1.CreateGroupResponse\x12D\n" +
 	"\tJoinGroup\x12\x1a.group.v1.JoinGroupRequest\x1a\x1b.group.v1.JoinGroupResponse\x12J\n" +
 	"\vListMembers\x12\x1c.group.v1.ListMembersRequest\x1a\x1d.group.v1.ListMembersResponse\x12A\n" +
-	"\bIsMember\x12\x19.group.v1.IsMemberRequest\x1a\x1a.group.v1.IsMemberResponseB2Z0github.com/adk-saugat/rally/gen/group/v1;groupv1b\x06proto3"
+	"\bIsMember\x12\x19.group.v1.IsMemberRequest\x1a\x1a.group.v1.IsMemberResponse\x12G\n" +
+	"\n" +
+	"LeaveGroup\x12\x1b.group.v1.LeaveGroupRequest\x1a\x1c.group.v1.LeaveGroupResponseB2Z0github.com/adk-saugat/rally/gen/group/v1;groupv1b\x06proto3"
 
 var (
 	file_group_v1_group_proto_rawDescOnce sync.Once
@@ -497,7 +582,7 @@ func file_group_v1_group_proto_rawDescGZIP() []byte {
 	return file_group_v1_group_proto_rawDescData
 }
 
-var file_group_v1_group_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_group_v1_group_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_group_v1_group_proto_goTypes = []any{
 	(*CreateGroupRequest)(nil),  // 0: group.v1.CreateGroupRequest
 	(*CreateGroupResponse)(nil), // 1: group.v1.CreateGroupResponse
@@ -507,23 +592,27 @@ var file_group_v1_group_proto_goTypes = []any{
 	(*ListMembersResponse)(nil), // 5: group.v1.ListMembersResponse
 	(*IsMemberRequest)(nil),     // 6: group.v1.IsMemberRequest
 	(*IsMemberResponse)(nil),    // 7: group.v1.IsMemberResponse
-	(*User)(nil),                // 8: group.v1.User
+	(*LeaveGroupRequest)(nil),   // 8: group.v1.LeaveGroupRequest
+	(*LeaveGroupResponse)(nil),  // 9: group.v1.LeaveGroupResponse
+	(*User)(nil),                // 10: group.v1.User
 }
 var file_group_v1_group_proto_depIdxs = []int32{
-	8, // 0: group.v1.ListMembersResponse.members:type_name -> group.v1.User
-	0, // 1: group.v1.GroupService.CreateGroup:input_type -> group.v1.CreateGroupRequest
-	2, // 2: group.v1.GroupService.JoinGroup:input_type -> group.v1.JoinGroupRequest
-	4, // 3: group.v1.GroupService.ListMembers:input_type -> group.v1.ListMembersRequest
-	6, // 4: group.v1.GroupService.IsMember:input_type -> group.v1.IsMemberRequest
-	1, // 5: group.v1.GroupService.CreateGroup:output_type -> group.v1.CreateGroupResponse
-	3, // 6: group.v1.GroupService.JoinGroup:output_type -> group.v1.JoinGroupResponse
-	5, // 7: group.v1.GroupService.ListMembers:output_type -> group.v1.ListMembersResponse
-	7, // 8: group.v1.GroupService.IsMember:output_type -> group.v1.IsMemberResponse
-	5, // [5:9] is the sub-list for method output_type
-	1, // [1:5] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	10, // 0: group.v1.ListMembersResponse.members:type_name -> group.v1.User
+	0,  // 1: group.v1.GroupService.CreateGroup:input_type -> group.v1.CreateGroupRequest
+	2,  // 2: group.v1.GroupService.JoinGroup:input_type -> group.v1.JoinGroupRequest
+	4,  // 3: group.v1.GroupService.ListMembers:input_type -> group.v1.ListMembersRequest
+	6,  // 4: group.v1.GroupService.IsMember:input_type -> group.v1.IsMemberRequest
+	8,  // 5: group.v1.GroupService.LeaveGroup:input_type -> group.v1.LeaveGroupRequest
+	1,  // 6: group.v1.GroupService.CreateGroup:output_type -> group.v1.CreateGroupResponse
+	3,  // 7: group.v1.GroupService.JoinGroup:output_type -> group.v1.JoinGroupResponse
+	5,  // 8: group.v1.GroupService.ListMembers:output_type -> group.v1.ListMembersResponse
+	7,  // 9: group.v1.GroupService.IsMember:output_type -> group.v1.IsMemberResponse
+	9,  // 10: group.v1.GroupService.LeaveGroup:output_type -> group.v1.LeaveGroupResponse
+	6,  // [6:11] is the sub-list for method output_type
+	1,  // [1:6] is the sub-list for method input_type
+	1,  // [1:1] is the sub-list for extension type_name
+	1,  // [1:1] is the sub-list for extension extendee
+	0,  // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_group_v1_group_proto_init() }
@@ -537,7 +626,7 @@ func file_group_v1_group_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_group_v1_group_proto_rawDesc), len(file_group_v1_group_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

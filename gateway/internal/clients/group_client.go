@@ -71,6 +71,13 @@ func (client *GroupClient) ListMembers(ctx context.Context, groupID string) ([]M
 	return members, nil
 }
 
+func (client *GroupClient) LeaveGroup(ctx context.Context, groupID string) error {
+	_, err := client.groups.LeaveGroup(grpcmeta.OutgoingWithAuthorization(ctx), &groupv1.LeaveGroupRequest{
+		GroupId: groupID,
+	})
+	return err
+}
+
 func (client *GroupClient) Close() error {
 	return client.connection.Close()
 }

@@ -16,6 +16,7 @@ type GroupRepository interface {
 	JoinGroup(ctx context.Context, groupID, userID string) error
 	ListMembers(ctx context.Context, groupID string) ([]*types.User, error)
 	IsMember(ctx context.Context, groupID, userID string) (bool, error)
+	LeaveGroup(ctx context.Context, groupID, userID string) error
 }
 
 type groupRepository struct {
@@ -119,4 +120,33 @@ func (repo *groupRepository) IsMember(ctx context.Context, groupID, userID strin
 		return false, err
 	}
 	return exists, nil
+}
+
+// LeaveGroup removes the membership and deletes the group once nobody is left,
+// which also invalidates its invite code.
+func (repo *groupRepository) LeaveGroup(ctx context.Context, groupID, userID string) error {
+	transaction, err := repo.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer transaction.Rollback(ctx)
+
+	result, err := transaction.Exec(ctx,
+		"DELETE FROM group_members WHERE group_id = $1 AND user_id = $2",
+		groupID, userID)
+	if err != nil {
+		return err
+	}
+	if result.RowsAffected() == 0 {
+		return types.ErrNotFound
+	}
+
+	_, err = transaction.Exec(ctx,
+		"DELETE FROM groups WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM group_members WHERE group_id = $1)",
+		groupID)
+	if err != nil {
+		return err
+	}
+
+	return transaction.Commit(ctx)
 }

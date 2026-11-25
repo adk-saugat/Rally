@@ -19,6 +19,7 @@ type GroupService interface {
 	JoinGroup(ctx context.Context, inviteCode, userID string) (*types.Group, error)
 	ListMembers(ctx context.Context, groupID, userID string) ([]*types.User, error)
 	IsMember(ctx context.Context, groupID, userID string) (bool, error)
+	LeaveGroup(ctx context.Context, groupID, userID string) error
 }
 
 type groupService struct {
@@ -143,6 +144,20 @@ func (service *groupService) IsMember(ctx context.Context, groupID, userID strin
 	}
 
 	return service.repo.IsMember(ctx, groupID, userID)
+}
+
+func (service *groupService) LeaveGroup(ctx context.Context, groupID, userID string) error {
+	userID = strings.TrimSpace(userID)
+	if userID == "" {
+		return types.ErrUnauthorized
+	}
+
+	groupID = strings.TrimSpace(groupID)
+	if groupID == "" {
+		return types.ErrInvalidInput
+	}
+
+	return service.repo.LeaveGroup(ctx, groupID, userID)
 }
 
 func generateInviteCode() (string, error) {

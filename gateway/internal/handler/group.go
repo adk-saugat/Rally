@@ -103,3 +103,17 @@ func (handler *GroupHandler) ListMembers(ginContext *gin.Context) {
 
 	ginContext.JSON(http.StatusOK, gin.H{"members": response})
 }
+
+func (handler *GroupHandler) LeaveGroup(ginContext *gin.Context) {
+	ctx, ok := bearer.Context(ginContext)
+	if !ok {
+		return
+	}
+
+	if err := handler.groups.LeaveGroup(ctx, ginContext.Param("group_id")); err != nil {
+		httperr.Write(ginContext, err)
+		return
+	}
+
+	ginContext.Status(http.StatusNoContent)
+}

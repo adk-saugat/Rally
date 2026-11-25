@@ -105,6 +105,23 @@ func (handler *GroupHandler) IsMember(ctx context.Context, request *groupv1.IsMe
 	return &groupv1.IsMemberResponse{IsMember: isMember}, nil
 }
 
+func (handler *GroupHandler) LeaveGroup(ctx context.Context, request *groupv1.LeaveGroupRequest) (*groupv1.LeaveGroupResponse, error) {
+	if request == nil {
+		return nil, types.GRPCError(types.ErrInvalidInput)
+	}
+
+	userID, err := userIDFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := handler.groups.LeaveGroup(ctx, request.GetGroupId(), userID); err != nil {
+		return nil, types.GRPCError(err)
+	}
+
+	return &groupv1.LeaveGroupResponse{}, nil
+}
+
 func userIDFromContext(ctx context.Context) (string, error) {
 	userID := utils.UserIDFromContext(ctx)
 	if userID == "" {

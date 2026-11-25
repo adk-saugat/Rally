@@ -9,6 +9,7 @@ service GroupService {
     rpc JoinGroup(JoinGroupRequest) returns (JoinGroupResponse);
     rpc ListMembers(ListMembersRequest) returns (ListMembersResponse);
     rpc IsMember(IsMemberRequest) returns (IsMemberResponse);
+    rpc LeaveGroup(LeaveGroupRequest) returns (LeaveGroupResponse);
 }
 
 message CreateGroupRequest {
@@ -44,6 +45,12 @@ message IsMemberRequest {
 message IsMemberResponse {
     bool is_member = 1;
 }
+
+message LeaveGroupRequest {
+    string group_id = 1;
+}
+
+message LeaveGroupResponse {}
 
 message User {
     string user_id = 1;
