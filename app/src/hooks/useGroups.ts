@@ -8,6 +8,7 @@ import {
   type Group,
   type Member,
 } from '../services/groups';
+import type { LatLng } from '../services/destination';
 import { ApiError } from '../services/http';
 import { loadGroups, saveGroups } from '../storage/groups';
 
@@ -83,10 +84,18 @@ export default function useGroups() {
     return () => controller.abort();
   }, [session, selected, revision, handleError]);
 
-  async function submit(action: GroupAction, value: string): Promise<boolean> {
+  async function submit(
+    action: GroupAction,
+    value: string,
+    destination?: LatLng & { name: string },
+  ): Promise<boolean> {
     if (!session || pending.current || !ready) return false;
     if (!value.trim()) {
       setMessage(action === 'create' ? 'Give your group a name.' : 'Enter an invite code.');
+      return false;
+    }
+    if (action === 'create' && !destination) {
+      setMessage('Choose where the group is heading.');
       return false;
     }
     const controller = new AbortController();
@@ -96,7 +105,7 @@ export default function useGroups() {
     try {
       const group =
         action === 'create'
-          ? await createGroup(session.token, value, controller.signal)
+          ? await createGroup(session.token, value, destination!, controller.signal)
           : await joinGroup(session.token, value, controller.signal);
       if (controller.signal.aborted) return false;
       const next = [group, ...groups.filter((item) => item.id !== group.id)].slice(0, 30);
