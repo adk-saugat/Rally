@@ -42,6 +42,10 @@ func main() {
 	authHandler := handler.NewAuthHandler(authClient)
 	groupHandler := handler.NewGroupHandler(groupClient)
 	locationHandler := handler.NewLocationHandler(locationClient, cfg.JWTSecret)
+	routeHandler := handler.NewRouteHandler(cfg.GoogleRoutesAPIKey, cfg.JWTSecret)
+	if cfg.GoogleRoutesAPIKey == "" {
+		log.Printf("GOOGLE_ROUTES_API_KEY is not set; POST /routes will return 503")
+	}
 
 	router := gin.New()
 	router.Use(gin.Logger(), gin.Recovery())
@@ -51,7 +55,11 @@ func main() {
 	router.POST("/groups", groupHandler.CreateGroup)
 	router.POST("/groups/join", groupHandler.JoinGroup)
 	router.GET("/groups/:group_id/members", groupHandler.ListMembers)
+	router.POST("/groups/:group_id/leave", groupHandler.LeaveGroup)
+	router.GET("/groups/:group_id/destination", groupHandler.GetDestination)
+	router.PUT("/groups/:group_id/destination", groupHandler.SetDestination)
 	router.GET("/groups/:group_id/ws", locationHandler.LocationStream)
+	router.POST("/routes", routeHandler.ComputeRoute)
 
 	httpServer := &http.Server{
 		Addr:    ":" + cfg.Port,

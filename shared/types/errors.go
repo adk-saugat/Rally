@@ -15,6 +15,8 @@ var (
 	ErrAlreadyMember      = errors.New("already a member")
 	ErrInvalidCredentials = errors.New("invalid credentials")
 	ErrPermissionDenied   = errors.New("permission denied")
+	// ErrInviteCodeTaken means a freshly generated invite code collided; retry with another.
+	ErrInviteCodeTaken = errors.New("invite code taken")
 )
 
 func GRPCError(err error) error {

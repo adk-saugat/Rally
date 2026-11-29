@@ -6,6 +6,10 @@ import { useSession } from '../session/SessionProvider';
 import { parseMemberLocation, websocketURL, type MemberLocation } from '../utils/locations';
 import type { Position } from './useDeviceLocation';
 
+// Resend the current position this often even when the device hasn't moved. GPS only
+// reports a new fix after ~10 m, so a still device would otherwise go quiet and look stale.
+const HEARTBEAT_MS = 15000;
+
 export default function useLiveLocations(
   groupID: string | undefined,
   position: Position | null,
@@ -14,6 +18,10 @@ export default function useLiveLocations(
   const { session, expire } = useSession();
   const [sharing, setSharing] = useState(false);
   const [status, setStatus] = useState('Not sharing');
+  // Sharing starts on its own once the group and location are ready. `paused` records that
+  // the server refused or reconnecting failed, so it isn't retried in a loop; it clears when
+  // the group is reopened or Rally returns to the foreground.
+  const [paused, setPaused] = useState(false);
   const [points, setPoints] = useState<Record<string, MemberLocation>>({});
   const connection = useRef<WebSocket | null>(null);
   const requestedGroup = useRef<string | null>(null);
@@ -33,6 +41,7 @@ export default function useLiveLocations(
 
   useEffect(() => {
     stop();
+    setPaused(false);
   }, [groupID, stop]);
   useEffect(() => {
     if (!canShare) stop();
@@ -40,6 +49,7 @@ export default function useLiveLocations(
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') stop();
+      else setPaused(false);
     });
     return () => subscription.remove();
   }, [stop]);
@@ -56,24 +66,21 @@ export default function useLiveLocations(
     function publish() {
       const current = latest.current;
       const socket = connection.current;
-      if (
-        !current ||
-        disposed ||
-        socket?.readyState !== WebSocket.OPEN ||
-        current.timestamp <= previousTimestamp ||
-        Date.now() - current.timestamp > 30000 ||
-        Date.now() - sentAt < 4500
-      )
-        return;
+      if (!current || disposed || socket?.readyState !== WebSocket.OPEN) return;
+      const now = Date.now();
+      const newFix = current.timestamp > previousTimestamp;
+      if (now - sentAt < 4500 || (!newFix && now - sentAt < HEARTBEAT_MS)) return;
       socket.send(
         JSON.stringify({
           latitude: current.latitude,
           longitude: current.longitude,
-          timestamp_unix_ms: current.timestamp,
+          // The send time, not the fix time: it tells the group this device is live right
+          // now at its latest known position, even if that fix is from a while ago.
+          timestamp_unix_ms: now,
         }),
       );
       previousTimestamp = current.timestamp;
-      sentAt = Date.now();
+      sentAt = now;
     }
 
     function connect() {
@@ -123,13 +130,15 @@ export default function useLiveLocations(
         }
         if (event.code === 1008) {
           setSharing(false);
+          setPaused(true);
           setStatus('Sharing access denied. Reopen your group or log in again.');
           return;
         }
         attempts++;
         if (attempts > 6) {
           setSharing(false);
-          setStatus('Could not reconnect. Tap Start sharing to retry.');
+          setPaused(true);
+          setStatus('Could not reconnect. Reopen the group to retry.');
           return;
         }
         setStatus('Reconnecting…');
@@ -153,10 +162,14 @@ export default function useLiveLocations(
     };
   }, [sharing, canShare, session, groupID, expire]);
 
-  function start() {
-    if (!canShare || !groupID || !position) return;
+  const hasPosition = !!position;
+  useEffect(() => {
+    if (sharing || paused || !canShare || !session || !groupID || !hasPosition) return;
     requestedGroup.current = groupID;
     setSharing(true);
-  }
-  return { sharing, status, points, start, stop };
+  }, [sharing, paused, canShare, session, groupID, hasPosition]);
+
+  // Clears a failed/refused state so the auto-start above connects again.
+  const retry = useCallback(() => setPaused(false), []);
+  return { sharing, paused, status, points, stop, retry };
 }

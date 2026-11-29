@@ -12,6 +12,8 @@ type Config struct {
 	GroupAddress    string
 	LocationAddress string
 	JWTSecret       string
+	// Server-side Google Routes API key. Routing is disabled when empty.
+	GoogleRoutesAPIKey string
 }
 
 func Load() Config {
@@ -19,11 +21,12 @@ func Load() Config {
 	_ = godotenv.Load("gateway/.env")
 
 	return Config{
-		Port:            env("PORT", "8080"),
-		AuthAddress:     env("AUTH_ADDRESS", "localhost:50051"),
-		GroupAddress:    env("GROUP_ADDRESS", "localhost:50052"),
-		LocationAddress: env("LOCATION_ADDRESS", "localhost:50053"),
-		JWTSecret:       env("JWT_SECRET", "rally-dev-jwt-secret"),
+		Port:               env("PORT", "8080"),
+		AuthAddress:        env("AUTH_ADDRESS", "localhost:50051"),
+		GroupAddress:       env("GROUP_ADDRESS", "localhost:50052"),
+		LocationAddress:    env("LOCATION_ADDRESS", "localhost:50053"),
+		JWTSecret:          env("JWT_SECRET", "rally-dev-jwt-secret"),
+		GoogleRoutesAPIKey: os.Getenv("GOOGLE_ROUTES_API_KEY"),
 	}
 }
 

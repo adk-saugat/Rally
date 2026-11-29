@@ -22,8 +22,10 @@ const (
 )
 
 type CreateGroupRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Required: every group is created with the place it's heading to.
+	Destination   *PlaceInput `protobuf:"bytes,2,opt,name=destination,proto3" json:"destination,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -65,6 +67,73 @@ func (x *CreateGroupRequest) GetName() string {
 	return ""
 }
 
+func (x *CreateGroupRequest) GetDestination() *PlaceInput {
+	if x != nil {
+		return x.Destination
+	}
+	return nil
+}
+
+type PlaceInput struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Latitude      float64                `protobuf:"fixed64,2,opt,name=latitude,proto3" json:"latitude,omitempty"`
+	Longitude     float64                `protobuf:"fixed64,3,opt,name=longitude,proto3" json:"longitude,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlaceInput) Reset() {
+	*x = PlaceInput{}
+	mi := &file_group_v1_group_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlaceInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlaceInput) ProtoMessage() {}
+
+func (x *PlaceInput) ProtoReflect() protoreflect.Message {
+	mi := &file_group_v1_group_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlaceInput.ProtoReflect.Descriptor instead.
+func (*PlaceInput) Descriptor() ([]byte, []int) {
+	return file_group_v1_group_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *PlaceInput) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *PlaceInput) GetLatitude() float64 {
+	if x != nil {
+		return x.Latitude
+	}
+	return 0
+}
+
+func (x *PlaceInput) GetLongitude() float64 {
+	if x != nil {
+		return x.Longitude
+	}
+	return 0
+}
+
 type CreateGroupResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	GroupId       string                 `protobuf:"bytes,1,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
@@ -75,7 +144,7 @@ type CreateGroupResponse struct {
 
 func (x *CreateGroupResponse) Reset() {
 	*x = CreateGroupResponse{}
-	mi := &file_group_v1_group_proto_msgTypes[1]
+	mi := &file_group_v1_group_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -87,7 +156,7 @@ func (x *CreateGroupResponse) String() string {
 func (*CreateGroupResponse) ProtoMessage() {}
 
 func (x *CreateGroupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_group_v1_group_proto_msgTypes[1]
+	mi := &file_group_v1_group_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -100,7 +169,7 @@ func (x *CreateGroupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateGroupResponse.ProtoReflect.Descriptor instead.
 func (*CreateGroupResponse) Descriptor() ([]byte, []int) {
-	return file_group_v1_group_proto_rawDescGZIP(), []int{1}
+	return file_group_v1_group_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *CreateGroupResponse) GetGroupId() string {
@@ -126,7 +195,7 @@ type JoinGroupRequest struct {
 
 func (x *JoinGroupRequest) Reset() {
 	*x = JoinGroupRequest{}
-	mi := &file_group_v1_group_proto_msgTypes[2]
+	mi := &file_group_v1_group_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -138,7 +207,7 @@ func (x *JoinGroupRequest) String() string {
 func (*JoinGroupRequest) ProtoMessage() {}
 
 func (x *JoinGroupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_group_v1_group_proto_msgTypes[2]
+	mi := &file_group_v1_group_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -151,7 +220,7 @@ func (x *JoinGroupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JoinGroupRequest.ProtoReflect.Descriptor instead.
 func (*JoinGroupRequest) Descriptor() ([]byte, []int) {
-	return file_group_v1_group_proto_rawDescGZIP(), []int{2}
+	return file_group_v1_group_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *JoinGroupRequest) GetInviteCode() string {
@@ -171,7 +240,7 @@ type JoinGroupResponse struct {
 
 func (x *JoinGroupResponse) Reset() {
 	*x = JoinGroupResponse{}
-	mi := &file_group_v1_group_proto_msgTypes[3]
+	mi := &file_group_v1_group_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -183,7 +252,7 @@ func (x *JoinGroupResponse) String() string {
 func (*JoinGroupResponse) ProtoMessage() {}
 
 func (x *JoinGroupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_group_v1_group_proto_msgTypes[3]
+	mi := &file_group_v1_group_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -196,7 +265,7 @@ func (x *JoinGroupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JoinGroupResponse.ProtoReflect.Descriptor instead.
 func (*JoinGroupResponse) Descriptor() ([]byte, []int) {
-	return file_group_v1_group_proto_rawDescGZIP(), []int{3}
+	return file_group_v1_group_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *JoinGroupResponse) GetGroupId() string {
@@ -222,7 +291,7 @@ type ListMembersRequest struct {
 
 func (x *ListMembersRequest) Reset() {
 	*x = ListMembersRequest{}
-	mi := &file_group_v1_group_proto_msgTypes[4]
+	mi := &file_group_v1_group_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -234,7 +303,7 @@ func (x *ListMembersRequest) String() string {
 func (*ListMembersRequest) ProtoMessage() {}
 
 func (x *ListMembersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_group_v1_group_proto_msgTypes[4]
+	mi := &file_group_v1_group_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -247,7 +316,7 @@ func (x *ListMembersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMembersRequest.ProtoReflect.Descriptor instead.
 func (*ListMembersRequest) Descriptor() ([]byte, []int) {
-	return file_group_v1_group_proto_rawDescGZIP(), []int{4}
+	return file_group_v1_group_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ListMembersRequest) GetGroupId() string {
@@ -266,7 +335,7 @@ type ListMembersResponse struct {
 
 func (x *ListMembersResponse) Reset() {
 	*x = ListMembersResponse{}
-	mi := &file_group_v1_group_proto_msgTypes[5]
+	mi := &file_group_v1_group_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -278,7 +347,7 @@ func (x *ListMembersResponse) String() string {
 func (*ListMembersResponse) ProtoMessage() {}
 
 func (x *ListMembersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_group_v1_group_proto_msgTypes[5]
+	mi := &file_group_v1_group_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -291,7 +360,7 @@ func (x *ListMembersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMembersResponse.ProtoReflect.Descriptor instead.
 func (*ListMembersResponse) Descriptor() ([]byte, []int) {
-	return file_group_v1_group_proto_rawDescGZIP(), []int{5}
+	return file_group_v1_group_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ListMembersResponse) GetMembers() []*User {
@@ -310,7 +379,7 @@ type IsMemberRequest struct {
 
 func (x *IsMemberRequest) Reset() {
 	*x = IsMemberRequest{}
-	mi := &file_group_v1_group_proto_msgTypes[6]
+	mi := &file_group_v1_group_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -322,7 +391,7 @@ func (x *IsMemberRequest) String() string {
 func (*IsMemberRequest) ProtoMessage() {}
 
 func (x *IsMemberRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_group_v1_group_proto_msgTypes[6]
+	mi := &file_group_v1_group_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -335,7 +404,7 @@ func (x *IsMemberRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IsMemberRequest.ProtoReflect.Descriptor instead.
 func (*IsMemberRequest) Descriptor() ([]byte, []int) {
-	return file_group_v1_group_proto_rawDescGZIP(), []int{6}
+	return file_group_v1_group_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *IsMemberRequest) GetGroupId() string {
@@ -354,7 +423,7 @@ type IsMemberResponse struct {
 
 func (x *IsMemberResponse) Reset() {
 	*x = IsMemberResponse{}
-	mi := &file_group_v1_group_proto_msgTypes[7]
+	mi := &file_group_v1_group_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -366,7 +435,7 @@ func (x *IsMemberResponse) String() string {
 func (*IsMemberResponse) ProtoMessage() {}
 
 func (x *IsMemberResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_group_v1_group_proto_msgTypes[7]
+	mi := &file_group_v1_group_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -379,7 +448,7 @@ func (x *IsMemberResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IsMemberResponse.ProtoReflect.Descriptor instead.
 func (*IsMemberResponse) Descriptor() ([]byte, []int) {
-	return file_group_v1_group_proto_rawDescGZIP(), []int{7}
+	return file_group_v1_group_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *IsMemberResponse) GetIsMember() bool {
@@ -387,6 +456,374 @@ func (x *IsMemberResponse) GetIsMember() bool {
 		return x.IsMember
 	}
 	return false
+}
+
+type LeaveGroupRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	GroupId       string                 `protobuf:"bytes,1,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LeaveGroupRequest) Reset() {
+	*x = LeaveGroupRequest{}
+	mi := &file_group_v1_group_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LeaveGroupRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LeaveGroupRequest) ProtoMessage() {}
+
+func (x *LeaveGroupRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_group_v1_group_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LeaveGroupRequest.ProtoReflect.Descriptor instead.
+func (*LeaveGroupRequest) Descriptor() ([]byte, []int) {
+	return file_group_v1_group_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *LeaveGroupRequest) GetGroupId() string {
+	if x != nil {
+		return x.GroupId
+	}
+	return ""
+}
+
+type LeaveGroupResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LeaveGroupResponse) Reset() {
+	*x = LeaveGroupResponse{}
+	mi := &file_group_v1_group_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LeaveGroupResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LeaveGroupResponse) ProtoMessage() {}
+
+func (x *LeaveGroupResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_group_v1_group_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LeaveGroupResponse.ProtoReflect.Descriptor instead.
+func (*LeaveGroupResponse) Descriptor() ([]byte, []int) {
+	return file_group_v1_group_proto_rawDescGZIP(), []int{10}
+}
+
+// The place the group is heading to. Set at creation; afterwards only the group's
+// creator can change it, and it can't be removed.
+type Destination struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Name            string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Latitude        float64                `protobuf:"fixed64,2,opt,name=latitude,proto3" json:"latitude,omitempty"`
+	Longitude       float64                `protobuf:"fixed64,3,opt,name=longitude,proto3" json:"longitude,omitempty"`
+	SetByUserId     string                 `protobuf:"bytes,4,opt,name=set_by_user_id,json=setByUserId,proto3" json:"set_by_user_id,omitempty"`
+	UpdatedAtUnixMs int64                  `protobuf:"varint,5,opt,name=updated_at_unix_ms,json=updatedAtUnixMs,proto3" json:"updated_at_unix_ms,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *Destination) Reset() {
+	*x = Destination{}
+	mi := &file_group_v1_group_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Destination) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Destination) ProtoMessage() {}
+
+func (x *Destination) ProtoReflect() protoreflect.Message {
+	mi := &file_group_v1_group_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Destination.ProtoReflect.Descriptor instead.
+func (*Destination) Descriptor() ([]byte, []int) {
+	return file_group_v1_group_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *Destination) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Destination) GetLatitude() float64 {
+	if x != nil {
+		return x.Latitude
+	}
+	return 0
+}
+
+func (x *Destination) GetLongitude() float64 {
+	if x != nil {
+		return x.Longitude
+	}
+	return 0
+}
+
+func (x *Destination) GetSetByUserId() string {
+	if x != nil {
+		return x.SetByUserId
+	}
+	return ""
+}
+
+func (x *Destination) GetUpdatedAtUnixMs() int64 {
+	if x != nil {
+		return x.UpdatedAtUnixMs
+	}
+	return 0
+}
+
+type GetDestinationRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	GroupId       string                 `protobuf:"bytes,1,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDestinationRequest) Reset() {
+	*x = GetDestinationRequest{}
+	mi := &file_group_v1_group_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDestinationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDestinationRequest) ProtoMessage() {}
+
+func (x *GetDestinationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_group_v1_group_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDestinationRequest.ProtoReflect.Descriptor instead.
+func (*GetDestinationRequest) Descriptor() ([]byte, []int) {
+	return file_group_v1_group_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *GetDestinationRequest) GetGroupId() string {
+	if x != nil {
+		return x.GroupId
+	}
+	return ""
+}
+
+// destination is unset only for groups created before destinations existed.
+type GetDestinationResponse struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Destination *Destination           `protobuf:"bytes,1,opt,name=destination,proto3" json:"destination,omitempty"`
+	// Whether the caller may change the destination (they created the group).
+	CanEdit       bool `protobuf:"varint,2,opt,name=can_edit,json=canEdit,proto3" json:"can_edit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDestinationResponse) Reset() {
+	*x = GetDestinationResponse{}
+	mi := &file_group_v1_group_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDestinationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDestinationResponse) ProtoMessage() {}
+
+func (x *GetDestinationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_group_v1_group_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDestinationResponse.ProtoReflect.Descriptor instead.
+func (*GetDestinationResponse) Descriptor() ([]byte, []int) {
+	return file_group_v1_group_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *GetDestinationResponse) GetDestination() *Destination {
+	if x != nil {
+		return x.Destination
+	}
+	return nil
+}
+
+func (x *GetDestinationResponse) GetCanEdit() bool {
+	if x != nil {
+		return x.CanEdit
+	}
+	return false
+}
+
+type SetDestinationRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	GroupId       string                 `protobuf:"bytes,1,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Latitude      float64                `protobuf:"fixed64,3,opt,name=latitude,proto3" json:"latitude,omitempty"`
+	Longitude     float64                `protobuf:"fixed64,4,opt,name=longitude,proto3" json:"longitude,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetDestinationRequest) Reset() {
+	*x = SetDestinationRequest{}
+	mi := &file_group_v1_group_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetDestinationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetDestinationRequest) ProtoMessage() {}
+
+func (x *SetDestinationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_group_v1_group_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetDestinationRequest.ProtoReflect.Descriptor instead.
+func (*SetDestinationRequest) Descriptor() ([]byte, []int) {
+	return file_group_v1_group_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *SetDestinationRequest) GetGroupId() string {
+	if x != nil {
+		return x.GroupId
+	}
+	return ""
+}
+
+func (x *SetDestinationRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SetDestinationRequest) GetLatitude() float64 {
+	if x != nil {
+		return x.Latitude
+	}
+	return 0
+}
+
+func (x *SetDestinationRequest) GetLongitude() float64 {
+	if x != nil {
+		return x.Longitude
+	}
+	return 0
+}
+
+type SetDestinationResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Destination   *Destination           `protobuf:"bytes,1,opt,name=destination,proto3" json:"destination,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetDestinationResponse) Reset() {
+	*x = SetDestinationResponse{}
+	mi := &file_group_v1_group_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetDestinationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetDestinationResponse) ProtoMessage() {}
+
+func (x *SetDestinationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_group_v1_group_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetDestinationResponse.ProtoReflect.Descriptor instead.
+func (*SetDestinationResponse) Descriptor() ([]byte, []int) {
+	return file_group_v1_group_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *SetDestinationResponse) GetDestination() *Destination {
+	if x != nil {
+		return x.Destination
+	}
+	return nil
 }
 
 type User struct {
@@ -400,7 +837,7 @@ type User struct {
 
 func (x *User) Reset() {
 	*x = User{}
-	mi := &file_group_v1_group_proto_msgTypes[8]
+	mi := &file_group_v1_group_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -412,7 +849,7 @@ func (x *User) String() string {
 func (*User) ProtoMessage() {}
 
 func (x *User) ProtoReflect() protoreflect.Message {
-	mi := &file_group_v1_group_proto_msgTypes[8]
+	mi := &file_group_v1_group_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -425,7 +862,7 @@ func (x *User) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use User.ProtoReflect.Descriptor instead.
 func (*User) Descriptor() ([]byte, []int) {
-	return file_group_v1_group_proto_rawDescGZIP(), []int{8}
+	return file_group_v1_group_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *User) GetUserId() string {
@@ -453,9 +890,15 @@ var File_group_v1_group_proto protoreflect.FileDescriptor
 
 const file_group_v1_group_proto_rawDesc = "" +
 	"\n" +
-	"\x14group/v1/group.proto\x12\bgroup.v1\"(\n" +
+	"\x14group/v1/group.proto\x12\bgroup.v1\"`\n" +
 	"\x12CreateGroupRequest\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\"Q\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x126\n" +
+	"\vdestination\x18\x02 \x01(\v2\x14.group.v1.PlaceInputR\vdestination\"Z\n" +
+	"\n" +
+	"PlaceInput\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
+	"\blatitude\x18\x02 \x01(\x01R\blatitude\x12\x1c\n" +
+	"\tlongitude\x18\x03 \x01(\x01R\tlongitude\"Q\n" +
 	"\x13CreateGroupResponse\x12\x19\n" +
 	"\bgroup_id\x18\x01 \x01(\tR\agroupId\x12\x1f\n" +
 	"\vinvite_code\x18\x02 \x01(\tR\n" +
@@ -473,17 +916,42 @@ const file_group_v1_group_proto_rawDesc = "" +
 	"\x0fIsMemberRequest\x12\x19\n" +
 	"\bgroup_id\x18\x01 \x01(\tR\agroupId\"/\n" +
 	"\x10IsMemberResponse\x12\x1b\n" +
-	"\tis_member\x18\x01 \x01(\bR\bisMember\"T\n" +
+	"\tis_member\x18\x01 \x01(\bR\bisMember\".\n" +
+	"\x11LeaveGroupRequest\x12\x19\n" +
+	"\bgroup_id\x18\x01 \x01(\tR\agroupId\"\x14\n" +
+	"\x12LeaveGroupResponse\"\xad\x01\n" +
+	"\vDestination\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
+	"\blatitude\x18\x02 \x01(\x01R\blatitude\x12\x1c\n" +
+	"\tlongitude\x18\x03 \x01(\x01R\tlongitude\x12#\n" +
+	"\x0eset_by_user_id\x18\x04 \x01(\tR\vsetByUserId\x12+\n" +
+	"\x12updated_at_unix_ms\x18\x05 \x01(\x03R\x0fupdatedAtUnixMs\"2\n" +
+	"\x15GetDestinationRequest\x12\x19\n" +
+	"\bgroup_id\x18\x01 \x01(\tR\agroupId\"l\n" +
+	"\x16GetDestinationResponse\x127\n" +
+	"\vdestination\x18\x01 \x01(\v2\x15.group.v1.DestinationR\vdestination\x12\x19\n" +
+	"\bcan_edit\x18\x02 \x01(\bR\acanEdit\"\x80\x01\n" +
+	"\x15SetDestinationRequest\x12\x19\n" +
+	"\bgroup_id\x18\x01 \x01(\tR\agroupId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
+	"\blatitude\x18\x03 \x01(\x01R\blatitude\x12\x1c\n" +
+	"\tlongitude\x18\x04 \x01(\x01R\tlongitude\"Q\n" +
+	"\x16SetDestinationResponse\x127\n" +
+	"\vdestination\x18\x01 \x01(\v2\x15.group.v1.DestinationR\vdestination\"T\n" +
 	"\x04User\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12\x1d\n" +
 	"\n" +
-	"first_name\x18\x03 \x01(\tR\tfirstName2\xaf\x02\n" +
+	"first_name\x18\x03 \x01(\tR\tfirstName2\xa2\x04\n" +
 	"\fGroupService\x12J\n" +
 	"\vCreateGroup\x12\x1c.group.v1.CreateGroupRequest\x1a\x1d.group.v1.CreateGroupResponse\x12D\n" +
 	"\tJoinGroup\x12\x1a.group.v1.JoinGroupRequest\x1a\x1b.group.v1.JoinGroupResponse\x12J\n" +
 	"\vListMembers\x12\x1c.group.v1.ListMembersRequest\x1a\x1d.group.v1.ListMembersResponse\x12A\n" +
-	"\bIsMember\x12\x19.group.v1.IsMemberRequest\x1a\x1a.group.v1.IsMemberResponseB2Z0github.com/adk-saugat/rally/gen/group/v1;groupv1b\x06proto3"
+	"\bIsMember\x12\x19.group.v1.IsMemberRequest\x1a\x1a.group.v1.IsMemberResponse\x12G\n" +
+	"\n" +
+	"LeaveGroup\x12\x1b.group.v1.LeaveGroupRequest\x1a\x1c.group.v1.LeaveGroupResponse\x12S\n" +
+	"\x0eGetDestination\x12\x1f.group.v1.GetDestinationRequest\x1a .group.v1.GetDestinationResponse\x12S\n" +
+	"\x0eSetDestination\x12\x1f.group.v1.SetDestinationRequest\x1a .group.v1.SetDestinationResponseB2Z0github.com/adk-saugat/rally/gen/group/v1;groupv1b\x06proto3"
 
 var (
 	file_group_v1_group_proto_rawDescOnce sync.Once
@@ -497,33 +965,50 @@ func file_group_v1_group_proto_rawDescGZIP() []byte {
 	return file_group_v1_group_proto_rawDescData
 }
 
-var file_group_v1_group_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_group_v1_group_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_group_v1_group_proto_goTypes = []any{
-	(*CreateGroupRequest)(nil),  // 0: group.v1.CreateGroupRequest
-	(*CreateGroupResponse)(nil), // 1: group.v1.CreateGroupResponse
-	(*JoinGroupRequest)(nil),    // 2: group.v1.JoinGroupRequest
-	(*JoinGroupResponse)(nil),   // 3: group.v1.JoinGroupResponse
-	(*ListMembersRequest)(nil),  // 4: group.v1.ListMembersRequest
-	(*ListMembersResponse)(nil), // 5: group.v1.ListMembersResponse
-	(*IsMemberRequest)(nil),     // 6: group.v1.IsMemberRequest
-	(*IsMemberResponse)(nil),    // 7: group.v1.IsMemberResponse
-	(*User)(nil),                // 8: group.v1.User
+	(*CreateGroupRequest)(nil),     // 0: group.v1.CreateGroupRequest
+	(*PlaceInput)(nil),             // 1: group.v1.PlaceInput
+	(*CreateGroupResponse)(nil),    // 2: group.v1.CreateGroupResponse
+	(*JoinGroupRequest)(nil),       // 3: group.v1.JoinGroupRequest
+	(*JoinGroupResponse)(nil),      // 4: group.v1.JoinGroupResponse
+	(*ListMembersRequest)(nil),     // 5: group.v1.ListMembersRequest
+	(*ListMembersResponse)(nil),    // 6: group.v1.ListMembersResponse
+	(*IsMemberRequest)(nil),        // 7: group.v1.IsMemberRequest
+	(*IsMemberResponse)(nil),       // 8: group.v1.IsMemberResponse
+	(*LeaveGroupRequest)(nil),      // 9: group.v1.LeaveGroupRequest
+	(*LeaveGroupResponse)(nil),     // 10: group.v1.LeaveGroupResponse
+	(*Destination)(nil),            // 11: group.v1.Destination
+	(*GetDestinationRequest)(nil),  // 12: group.v1.GetDestinationRequest
+	(*GetDestinationResponse)(nil), // 13: group.v1.GetDestinationResponse
+	(*SetDestinationRequest)(nil),  // 14: group.v1.SetDestinationRequest
+	(*SetDestinationResponse)(nil), // 15: group.v1.SetDestinationResponse
+	(*User)(nil),                   // 16: group.v1.User
 }
 var file_group_v1_group_proto_depIdxs = []int32{
-	8, // 0: group.v1.ListMembersResponse.members:type_name -> group.v1.User
-	0, // 1: group.v1.GroupService.CreateGroup:input_type -> group.v1.CreateGroupRequest
-	2, // 2: group.v1.GroupService.JoinGroup:input_type -> group.v1.JoinGroupRequest
-	4, // 3: group.v1.GroupService.ListMembers:input_type -> group.v1.ListMembersRequest
-	6, // 4: group.v1.GroupService.IsMember:input_type -> group.v1.IsMemberRequest
-	1, // 5: group.v1.GroupService.CreateGroup:output_type -> group.v1.CreateGroupResponse
-	3, // 6: group.v1.GroupService.JoinGroup:output_type -> group.v1.JoinGroupResponse
-	5, // 7: group.v1.GroupService.ListMembers:output_type -> group.v1.ListMembersResponse
-	7, // 8: group.v1.GroupService.IsMember:output_type -> group.v1.IsMemberResponse
-	5, // [5:9] is the sub-list for method output_type
-	1, // [1:5] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	1,  // 0: group.v1.CreateGroupRequest.destination:type_name -> group.v1.PlaceInput
+	16, // 1: group.v1.ListMembersResponse.members:type_name -> group.v1.User
+	11, // 2: group.v1.GetDestinationResponse.destination:type_name -> group.v1.Destination
+	11, // 3: group.v1.SetDestinationResponse.destination:type_name -> group.v1.Destination
+	0,  // 4: group.v1.GroupService.CreateGroup:input_type -> group.v1.CreateGroupRequest
+	3,  // 5: group.v1.GroupService.JoinGroup:input_type -> group.v1.JoinGroupRequest
+	5,  // 6: group.v1.GroupService.ListMembers:input_type -> group.v1.ListMembersRequest
+	7,  // 7: group.v1.GroupService.IsMember:input_type -> group.v1.IsMemberRequest
+	9,  // 8: group.v1.GroupService.LeaveGroup:input_type -> group.v1.LeaveGroupRequest
+	12, // 9: group.v1.GroupService.GetDestination:input_type -> group.v1.GetDestinationRequest
+	14, // 10: group.v1.GroupService.SetDestination:input_type -> group.v1.SetDestinationRequest
+	2,  // 11: group.v1.GroupService.CreateGroup:output_type -> group.v1.CreateGroupResponse
+	4,  // 12: group.v1.GroupService.JoinGroup:output_type -> group.v1.JoinGroupResponse
+	6,  // 13: group.v1.GroupService.ListMembers:output_type -> group.v1.ListMembersResponse
+	8,  // 14: group.v1.GroupService.IsMember:output_type -> group.v1.IsMemberResponse
+	10, // 15: group.v1.GroupService.LeaveGroup:output_type -> group.v1.LeaveGroupResponse
+	13, // 16: group.v1.GroupService.GetDestination:output_type -> group.v1.GetDestinationResponse
+	15, // 17: group.v1.GroupService.SetDestination:output_type -> group.v1.SetDestinationResponse
+	11, // [11:18] is the sub-list for method output_type
+	4,  // [4:11] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_group_v1_group_proto_init() }
@@ -537,7 +1022,7 @@ func file_group_v1_group_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_group_v1_group_proto_rawDesc), len(file_group_v1_group_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

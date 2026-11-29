@@ -116,6 +116,31 @@ services:
       group-service:
         condition: service_started
 
+  gateway:
+    build:
+      context: ..
+      dockerfile: infra/gateway/Dockerfile
+      target: server
+    environment:
+      PORT: "8080"
+      AUTH_ADDRESS: auth-service:50051
+      GROUP_ADDRESS: group-service:50052
+      LOCATION_ADDRESS: location-service:50053
+      JWT_SECRET: ${JWT_SECRET:-rally-dev-jwt-secret}
+      # Put GOOGLE_ROUTES_API_KEY=... in infra/.env (gitignored).
+      GOOGLE_ROUTES_API_KEY: ${GOOGLE_ROUTES_API_KEY:-}
+    ports:
+      - "8080:8080"
+    # A TTY keeps gin's request log colored in `make api-logs`.
+    tty: true
+    depends_on:
+      auth-service:
+        condition: service_started
+      group-service:
+        condition: service_started
+      location-service:
+        condition: service_started
+
 volumes:
   auth_postgres:
   group_postgres:

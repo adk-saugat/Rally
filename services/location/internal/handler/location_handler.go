@@ -52,6 +52,18 @@ func (handler *LocationHandler) StreamLocation(stream locationv1.LocationService
 		return mapServiceError(err)
 	}
 
+	// Subscribed first, so nothing published from here on is missed. Then catch the new
+	// member up on everyone's last known position, which live updates alone never resend.
+	snapshot, err := handler.locations.Snapshot(ctx, firstUpdate.GroupID, userID)
+	if err != nil {
+		return mapServiceError(err)
+	}
+	for _, update := range snapshot {
+		if err := stream.Send(requestFromUpdate(update)); err != nil {
+			return err
+		}
+	}
+
 	if err := handler.locations.Publish(ctx, firstUpdate); err != nil {
 		return mapServiceError(err)
 	}

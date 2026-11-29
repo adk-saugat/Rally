@@ -1,4 +1,4 @@
-.PHONY: help up down logs gen migration migrate-up migrate-down psql-auth psql-group redis-cli
+.PHONY: help up down logs api-logs gen migration migrate-up migrate-down psql-auth psql-group redis-cli
 
 export PATH := $(PATH):$(shell go env GOPATH)/bin
 
@@ -8,6 +8,7 @@ help:
 	@echo "make up                                    build and start everything (runs migrations)"
 	@echo "make down                                  stop all containers"
 	@echo "make logs [service=auth-service]           follow logs (all, or one service)"
+	@echo "make api-logs                              watch API calls hitting the gateway"
 	@echo "make gen                                   generate Go from .proto files"
 	@echo "make migration service=group name=add_foo  create a new migration file"
 	@echo "make migrate-up                            apply pending Auth and Group migrations"
@@ -24,6 +25,9 @@ down:
 
 logs:
 	$(COMPOSE) logs -f $(service)
+
+api-logs:
+	$(COMPOSE) logs -f --tail=50 --no-log-prefix gateway
 
 gen:
 	protoc -I proto \

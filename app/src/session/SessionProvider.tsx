@@ -8,6 +8,9 @@ type SessionContextValue = {
   session: Session | null;
   restoring: boolean;
   notice: string;
+  /** True after an explicit login/sign-up, until the map has asked for location. */
+  locationPromptPending: boolean;
+  consumeLocationPrompt: () => void;
   signIn: (token: string) => Promise<void>;
   signOut: () => Promise<void>;
   expire: () => void;
@@ -18,6 +21,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [restoring, setRestoring] = useState(true);
   const [notice, setNotice] = useState('');
+  const [locationPromptPending, setLocationPromptPending] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -50,17 +54,22 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       throw new Error('Could not save your login on this device. Please try again.');
     }
     setNotice('');
+    setLocationPromptPending(true);
     setSession(next);
   }, []);
 
   const signOut = useCallback(async () => {
     // Do not report successful logout if the saved credential could not be removed.
     await SecureStore.deleteItemAsync(STORAGE_KEY);
+    setLocationPromptPending(false);
     setSession(null);
     setNotice('');
   }, []);
 
+  const consumeLocationPrompt = useCallback(() => setLocationPromptPending(false), []);
+
   const expire = useCallback(() => {
+    setLocationPromptPending(false);
     setSession(null);
     setNotice('Your session expired. Please log in again.');
     void SecureStore.deleteItemAsync(STORAGE_KEY).catch(() => {});
@@ -85,7 +94,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [session, expire]);
 
   return (
-    <SessionContext.Provider value={{ session, restoring, notice, signIn, signOut, expire }}>
+    <SessionContext.Provider
+      value={{
+        session,
+        restoring,
+        notice,
+        locationPromptPending,
+        consumeLocationPrompt,
+        signIn,
+        signOut,
+        expire,
+      }}
+    >
       {children}
     </SessionContext.Provider>
   );
