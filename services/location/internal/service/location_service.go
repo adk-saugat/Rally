@@ -3,10 +3,15 @@ package service
 import (
 	"context"
 	"strings"
+	"time"
 
 	"github.com/adk-saugat/rally/services/location/internal/repository"
 	"github.com/adk-saugat/rally/shared/types"
 )
+
+// Positions older than this aren't sent to someone who just connected; the member has
+// most likely stopped sharing or left the group.
+const snapshotMaxAge = 10 * time.Minute
 
 type Update struct {
 	GroupID         string
@@ -24,6 +29,8 @@ type LocationService interface {
 	Join(ctx context.Context, groupID, userID string) error
 	Publish(ctx context.Context, update Update) error
 	Subscribe(ctx context.Context, groupID, userID string) (<-chan Update, error)
+	// Snapshot returns the recent last known positions of the other members of the group.
+	Snapshot(ctx context.Context, groupID, userID string) ([]Update, error)
 }
 
 type locationService struct {
@@ -115,6 +122,29 @@ func (service *locationService) Subscribe(ctx context.Context, groupID, userID s
 		}
 	}()
 
+	return updates, nil
+}
+
+func (service *locationService) Snapshot(ctx context.Context, groupID, userID string) ([]Update, error) {
+	positions, err := service.positions.List(ctx, groupID)
+	if err != nil {
+		return nil, err
+	}
+
+	cutoff := time.Now().Add(-snapshotMaxAge).UnixMilli()
+	updates := make([]Update, 0, len(positions))
+	for memberID, position := range positions {
+		if memberID == userID || position.TimestampUnixMs < cutoff {
+			continue
+		}
+		updates = append(updates, Update{
+			GroupID:         groupID,
+			UserID:          memberID,
+			Latitude:        position.Latitude,
+			Longitude:       position.Longitude,
+			TimestampUnixMs: position.TimestampUnixMs,
+		})
+	}
 	return updates, nil
 }
 
