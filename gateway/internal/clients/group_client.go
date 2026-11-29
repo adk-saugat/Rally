@@ -15,6 +15,14 @@ type Member struct {
 	FirstName string
 }
 
+type Destination struct {
+	Name            string
+	Latitude        float64
+	Longitude       float64
+	SetByUserID     string
+	UpdatedAtUnixMs int64
+}
+
 type GroupClient struct {
 	connection *grpc.ClientConn
 	groups     groupv1.GroupServiceClient
@@ -32,9 +40,14 @@ func NewGroupClient(address string) (*GroupClient, error) {
 	}, nil
 }
 
-func (client *GroupClient) CreateGroup(ctx context.Context, name string) (groupID, inviteCode string, err error) {
+func (client *GroupClient) CreateGroup(ctx context.Context, name, destinationName string, latitude, longitude float64) (groupID, inviteCode string, err error) {
 	response, err := client.groups.CreateGroup(grpcmeta.OutgoingWithAuthorization(ctx), &groupv1.CreateGroupRequest{
 		Name: name,
+		Destination: &groupv1.PlaceInput{
+			Name:      destinationName,
+			Latitude:  latitude,
+			Longitude: longitude,
+		},
 	})
 	if err != nil {
 		return "", "", err
@@ -80,4 +93,41 @@ func (client *GroupClient) LeaveGroup(ctx context.Context, groupID string) error
 
 func (client *GroupClient) Close() error {
 	return client.connection.Close()
+}
+
+// GetDestination also reports whether the caller may change it.
+func (client *GroupClient) GetDestination(ctx context.Context, groupID string) (*Destination, bool, error) {
+	response, err := client.groups.GetDestination(grpcmeta.OutgoingWithAuthorization(ctx), &groupv1.GetDestinationRequest{
+		GroupId: groupID,
+	})
+	if err != nil {
+		return nil, false, err
+	}
+	return destinationFromMessage(response.GetDestination()), response.GetCanEdit(), nil
+}
+
+func (client *GroupClient) SetDestination(ctx context.Context, groupID, name string, latitude, longitude float64) (*Destination, error) {
+	response, err := client.groups.SetDestination(grpcmeta.OutgoingWithAuthorization(ctx), &groupv1.SetDestinationRequest{
+		GroupId:   groupID,
+		Name:      name,
+		Latitude:  latitude,
+		Longitude: longitude,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return destinationFromMessage(response.GetDestination()), nil
+}
+
+func destinationFromMessage(message *groupv1.Destination) *Destination {
+	if message == nil {
+		return nil
+	}
+	return &Destination{
+		Name:            message.GetName(),
+		Latitude:        message.GetLatitude(),
+		Longitude:       message.GetLongitude(),
+		SetByUserID:     message.GetSetByUserId(),
+		UpdatedAtUnixMs: message.GetUpdatedAtUnixMs(),
+	}
 }

@@ -127,6 +127,8 @@ services:
       GROUP_ADDRESS: group-service:50052
       LOCATION_ADDRESS: location-service:50053
       JWT_SECRET: ${JWT_SECRET:-rally-dev-jwt-secret}
+      # Put GOOGLE_ROUTES_API_KEY=... in infra/.env (gitignored).
+      GOOGLE_ROUTES_API_KEY: ${GOOGLE_ROUTES_API_KEY:-}
     ports:
       - "8080:8080"
     # A TTY keeps gin's request log colored in `make api-logs`.
