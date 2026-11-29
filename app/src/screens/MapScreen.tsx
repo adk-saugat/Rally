@@ -1,19 +1,58 @@
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import type MapView from 'react-native-maps';
+import type { LatLng } from 'react-native-maps';
+import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import BottomSheet from '../components/BottomSheet';
 import Button from '../components/Button';
 import FormField from '../components/FormField';
-import RallyMap, { cameraRegion } from '../components/RallyMap';
+import RallyMap, { cameraRegion, YOU_COLOR } from '../components/RallyMap';
+import useDestination from '../hooks/useDestination';
+import useRoutes, { type Traveler, type TravelerRoute } from '../hooks/useRoutes';
+import { formatDistance, formatDuration } from '../utils/polyline';
 import useDeviceLocation from '../hooks/useDeviceLocation';
 import useGroups from '../hooks/useGroups';
 import useLiveLocations from '../hooks/useLiveLocations';
 import { useSession } from '../session/SessionProvider';
-import type { Group } from '../services/groups';
+import { formatInviteCode, type Group } from '../services/groups';
+import CodeInput from '../components/CodeInput';
+import { initial, lastSeen, memberColor, STALE_AFTER_MS, STALE_COLOR } from '../utils/members';
 
-type Panel = 'groups' | 'create' | 'join' | 'profile' | 'members' | 'leave' | 'location' | null;
+type Panel =
+  | 'groups'
+  | 'create'
+  | 'join'
+  | 'profile'
+  | 'members'
+  | 'leave'
+  | 'location'
+  | 'destination'
+  | null;
+type Place = LatLng & { name: string };
+// Members whose last position is older than this aren't routed (they've likely stopped).
+const ROUTE_STALE_MS = 2 * 60 * 1000;
+
+function routeSummary(route: TravelerRoute | undefined): string {
+  if (!route) return 'Finding route…';
+  if (route.arrived) return 'Arrived';
+  if (route.coordinates.length < 2) return 'No route';
+  return `${formatDuration(route.durationSeconds)} · ${formatDistance(route.distanceMeters)}`;
+}
+
+async function placeName(point: LatLng): Promise<string> {
+  try {
+    const [place] = await Location.reverseGeocodeAsync(point);
+    if (!place) return '';
+    const street = [place.streetNumber, place.street].filter(Boolean).join(' ');
+    return place.name && place.name !== place.streetNumber
+      ? place.name
+      : street || place.city || '';
+  } catch {
+    return '';
+  }
+}
 const INK = '#294E3B';
 const DARK = '#233E33';
 const MUTED = '#75806D';
@@ -36,11 +75,12 @@ const panelTitles = {
   members: 'Your crew',
   leave: 'Leave group?',
   location: 'Turn on location',
+  destination: 'Destination',
 };
 
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
-  const { signOut, locationPromptPending, consumeLocationPrompt } = useSession();
+  const { session, signOut, locationPromptPending, consumeLocationPrompt } = useSession();
   const location = useDeviceLocation();
   const group = useGroups();
   const live = useLiveLocations(
@@ -59,6 +99,19 @@ export default function MapScreen() {
   const [error, setError] = useState('');
   const [leaving, setLeaving] = useState<Group | null>(null);
   const onMapReady = useCallback(() => setMapReady(true), []);
+  const destination = useDestination(
+    group.verified ? group.selected?.id : undefined,
+    location.active,
+  );
+  const [draft, setDraft] = useState<Place | null>(null);
+  const [results, setResults] = useState<Place[]>([]);
+  const [searching, setSearching] = useState(false);
+  // Create flow: the new group's name and destination.
+  const [groupName, setGroupName] = useState('');
+  const [createPlace, setCreatePlace] = useState<Place | null>(null);
+  // While set, the sheet is hidden so a long-press on the map can choose the place.
+  const [picking, setPicking] = useState<'create' | 'destination' | null>(null);
+  const draftToken = useRef(0);
 
   useEffect(() => {
     if (!location.active) return;
@@ -85,11 +138,124 @@ export default function MapScreen() {
   function open(next: Panel) {
     setError('');
     group.setMessage('');
+    destination.setMessage('');
     setValue('');
+    setDraft(null);
+    setResults([]);
+    setPicking(null);
     setPanel(next);
+  }
+
+  function startCreate() {
+    setGroupName('');
+    setCreatePlace(null);
+    open('create');
+  }
+
+  // Fills in a chosen spot's name from the nearest address, unless the user typed one.
+  function nameFromAddress(
+    point: LatLng,
+    update: (fill: (current: Place | null) => Place | null) => void,
+  ) {
+    const token = ++draftToken.current;
+    void placeName(point).then((name) => {
+      if (token !== draftToken.current || !name) return;
+      update((current) => (current && !current.name ? { ...current, name } : current));
+    });
+  }
+
+  function choose(place: Place) {
+    setResults([]);
+    setValue('');
+    if (panel === 'create' || picking === 'create') setCreatePlace(place);
+    else setDraft(place);
+    if (!place.name)
+      nameFromAddress(
+        place,
+        panel === 'create' || picking === 'create' ? setCreatePlace : setDraft,
+      );
+  }
+
+  // Long-press on the map: chooses the place while picking; otherwise the creator can
+  // long-press to propose a new destination.
+  function onMapLongPress(point: LatLng) {
+    const spot = { ...point, name: '' };
+    if (picking === 'create') {
+      choose(spot);
+      setPicking(null);
+      setPanel('create');
+    } else if (picking === 'destination' || (group.selected && destination.canEdit && !panel)) {
+      if (!picking) open('destination');
+      choose(spot);
+      setPicking(null);
+      setPanel('destination');
+    }
+  }
+
+  function pickOnMap(target: 'create' | 'destination') {
+    setResults([]);
+    setPanel(null);
+    setPicking(target);
+  }
+
+  function cancelPicking() {
+    const target = picking;
+    setPicking(null);
+    setPanel(target);
+  }
+
+  async function search() {
+    const query = value.trim();
+    if (!query || searching) return;
+    setSearching(true);
+    setResults([]);
+    destination.setMessage('');
+    try {
+      const found = (await Location.geocodeAsync(query)).slice(0, 3);
+      const places = await Promise.all(
+        found.map(async (point) => ({
+          latitude: point.latitude,
+          longitude: point.longitude,
+          name: (await placeName(point)) || query,
+        })),
+      );
+      setResults(places);
+      if (places.length === 0) destination.setMessage('No places found. Try a full address.');
+    } catch {
+      destination.setMessage('Search isn’t available right now. Long-press the map instead.');
+    } finally {
+      setSearching(false);
+    }
+  }
+
+  async function confirmDestination() {
+    if (!draft) return;
+    const name = draft.name.trim() || 'Destination';
+    if (await destination.set({ ...draft, name })) {
+      setPanel(null);
+      setDraft(null);
+      fitTrip({ latitude: draft.latitude, longitude: draft.longitude });
+    }
+  }
+
+  // Frame you, the destination, and your route.
+  function fitTrip(target?: LatLng) {
+    const goal = target ?? destination.destination;
+    if (!goal) return;
+    const coordinates: LatLng[] = [goal, ...(routes.routes.me?.coordinates ?? [])];
+    if (location.position && locationOn) coordinates.push(location.position);
+    if (coordinates.length === 1) {
+      map.current?.animateToRegion(cameraRegion(goal), 500);
+      return;
+    }
+    map.current?.fitToCoordinates(coordinates, {
+      edgePadding: { top: 160, right: 60, bottom: cardHeight + 60, left: 60 },
+      animated: true,
+    });
   }
   function select(next: Group | null) {
     live.stop();
+    live.retry();
     group.select(next);
     setPanel(null);
   }
@@ -108,10 +274,19 @@ export default function MapScreen() {
     }
   }
 
-  async function submit() {
+  async function submit(code = value) {
     if (panel !== 'create' && panel !== 'join') return;
+    if (panel === 'join' && code.length !== 6) return;
     live.stop();
-    if (await group.submit(panel, value)) setPanel(null);
+    const ok =
+      panel === 'create'
+        ? !!createPlace &&
+          (await group.submit('create', groupName, {
+            ...createPlace,
+            name: createPlace.name.trim() || 'Destination',
+          }))
+        : await group.submit('join', code);
+    if (ok) setPanel(null);
   }
 
   async function logout() {
@@ -132,7 +307,9 @@ export default function MapScreen() {
     if (!group.selected?.inviteCode) return;
     try {
       await Share.share({
-        message: `Join ${group.selected.name} on Rally. Invite code: ${group.selected.inviteCode}`,
+        message: `Join ${group.selected.name} on Rally. Invite code: ${formatInviteCode(
+          group.selected.inviteCode,
+        )}`,
       });
     } catch {
       setError('Could not open the share menu. Try again.');
@@ -146,13 +323,10 @@ export default function MapScreen() {
   }
 
   const locationOn = location.access === 'granted';
-  const canStart =
-    live.sharing || (!!location.position && group.verified && location.active && locationOn);
-  const points = Object.values(live.points);
   const status = live.sharing
     ? live.status
     : live.status === 'Not sharing'
-      ? 'Not sharing · only you see your location'
+      ? 'Not sharing'
       : live.status;
   // Sheets show their own errors; only surface them over the map when no sheet is open.
   const notice = panel
@@ -165,6 +339,88 @@ export default function MapScreen() {
         : '') ||
       (group.loadingMembers && group.selected ? 'Loading your crew…' : '');
   const noticeIsError = !panel && !!(error || group.message);
+  // Everyone in the group except you; your own position is the blue dot.
+  const crew = group.selected
+    ? group.members.filter((member) => member.user_id !== session?.userID)
+    : [];
+  // The server replays recent positions on connect, which can include someone who has
+  // since left. Once the member list is loaded, only show people still in the group.
+  const points = Object.values(live.points).filter(
+    (point) =>
+      group.members.length === 0 ||
+      group.members.some((member) => member.user_id === point.user_id),
+  );
+
+  // Who gets a route line: you, plus members with a recent position.
+  const travelers: Traveler[] = [];
+  if (destination.destination && locationOn && location.position)
+    travelers.push({ id: 'me', ...location.position });
+  if (destination.destination)
+    for (const point of points)
+      if (now - point.timestamp_unix_ms < ROUTE_STALE_MS)
+        travelers.push({
+          id: point.user_id,
+          latitude: point.latitude,
+          longitude: point.longitude,
+        });
+  const routes = useRoutes(destination.destination, travelers);
+  const routeLines = Object.entries(routes.routes).map(([id, route]) => ({
+    id,
+    coordinates: route.coordinates,
+    color: id === 'me' ? YOU_COLOR : memberColor(id),
+  }));
+
+  function focusMember(userID: string) {
+    const point = live.points[userID];
+    if (point) map.current?.animateToRegion(cameraRegion(point), 500);
+  }
+
+  // Search box + results + "pick on the map", shared by the create and destination sheets.
+  // Called as a function (not a component) so it doesn't remount and lose keyboard focus.
+  function placeSearch(target: 'create' | 'destination') {
+    return (
+      <>
+        <FormField
+          label={target === 'create' ? 'Destination' : 'Change to'}
+          value={value}
+          placeholder="Search an address or place"
+          onChangeText={setValue}
+          autoCorrect={false}
+          returnKeyType="search"
+          onSubmitEditing={search}
+          maxLength={200}
+        />
+        <View style={styles.searchActions}>
+          <View style={styles.grow}>
+            <Button
+              title="Search"
+              secondary
+              onPress={search}
+              loading={searching}
+              disabled={!value.trim()}
+            />
+          </View>
+          <View style={styles.grow}>
+            <Button title="Pick on map" secondary onPress={() => pickOnMap(target)} />
+          </View>
+        </View>
+        {results.map((place) => (
+          <Pressable
+            key={`${place.latitude},${place.longitude}`}
+            accessibilityRole="button"
+            style={styles.groupRow}
+            onPress={() => choose(place)}
+          >
+            <Ionicons name="location-outline" size={18} color={INK} />
+            <Text style={styles.groupRowText} numberOfLines={2}>
+              {place.name}
+            </Text>
+            <Text style={styles.chevron}>→</Text>
+          </Pressable>
+        ))}
+      </>
+    );
+  }
 
   return (
     <View style={styles.screen}>
@@ -177,6 +433,9 @@ export default function MapScreen() {
         now={now}
         onReady={onMapReady}
         bottomPadding={cardHeight + Math.max(insets.bottom, 12) + 12}
+        destination={destination.destination}
+        routes={routeLines}
+        onLongPress={onMapLongPress}
       />
       <View
         style={[
@@ -201,6 +460,15 @@ export default function MapScreen() {
             <Ionicons name="person-circle-outline" size={26} color={INK} />
           </Pressable>
         </View>
+        {picking ? (
+          <View style={styles.pickBanner}>
+            <Ionicons name="hand-left-outline" size={18} color={INK} />
+            <Text style={styles.pickText}>Long-press the map to choose the destination.</Text>
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={cancelPicking}>
+              <Text style={styles.pickCancel}>Cancel</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
       <View
         style={[
@@ -275,40 +543,109 @@ export default function MapScreen() {
                   </View>
                 </Pressable>
                 {group.selected ? (
-                  <>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="View group members"
-                      onPress={() => open('members')}
-                      style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
-                    >
-                      <Ionicons name="people-outline" size={20} color={INK} />
-                    </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={live.sharing ? 'Stop sharing' : 'Start sharing'}
-                      accessibilityState={{ disabled: !canStart }}
-                      disabled={!canStart}
-                      onPress={live.sharing ? live.stop : live.start}
-                      style={({ pressed }) => [
-                        styles.sharePill,
-                        live.sharing && styles.stopPill,
-                        !canStart && styles.disabled,
-                        pressed && styles.pressed,
-                      ]}
-                    >
-                      <Ionicons
-                        name={live.sharing ? 'stop-circle-outline' : 'radio-outline'}
-                        size={18}
-                        color={live.sharing ? DANGER : PAPER}
-                      />
-                      <Text style={[styles.shareText, live.sharing && styles.stopText]}>
-                        {live.sharing ? 'Stop' : 'Share'}
-                      </Text>
-                    </Pressable>
-                  </>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      destination.canEdit ? 'Change destination' : 'View destination'
+                    }
+                    onPress={() => open('destination')}
+                    style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+                  >
+                    <Ionicons
+                      name={destination.destination ? 'flag' : 'flag-outline'}
+                      size={20}
+                      color={destination.destination ? DANGER : INK}
+                    />
+                  </Pressable>
+                ) : null}
+                {group.selected ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="View group members"
+                    onPress={() => open('members')}
+                    style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+                  >
+                    <Ionicons name="people-outline" size={20} color={INK} />
+                  </Pressable>
                 ) : null}
               </View>
+              {group.selected && destination.destination ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Heading to ${destination.destination.name}. ${routeSummary(
+                    routes.routes.me,
+                  )}. Show route.`}
+                  onPress={() => fitTrip()}
+                  style={({ pressed }) => [styles.tripRow, pressed && styles.pressed]}
+                >
+                  <Ionicons name="flag" size={16} color={DANGER} />
+                  <Text style={styles.tripName} numberOfLines={1}>
+                    {destination.destination.name}
+                  </Text>
+                  <Text style={styles.tripEta} numberOfLines={1}>
+                    {routes.message && !routes.routes.me
+                      ? routes.message
+                      : locationOn
+                        ? routeSummary(routes.routes.me)
+                        : 'Turn on location for a route'}
+                  </Text>
+                </Pressable>
+              ) : null}
+              {crew.length > 0 ? (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.crewRow}
+                >
+                  {crew.map((member) => {
+                    const point = live.points[member.user_id];
+                    const stale = !point || now - point.timestamp_unix_ms > STALE_AFTER_MS;
+                    const route = routes.routes[member.user_id];
+                    const state = point
+                      ? lastSeen(point.timestamp_unix_ms, now) +
+                        (route ? ` · ${routeSummary(route)}` : '')
+                      : live.sharing
+                        ? 'No location yet'
+                        : live.paused
+                          ? 'Not connected'
+                          : 'Connecting…';
+                    return (
+                      <Pressable
+                        key={member.user_id}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${member.first_name}, ${state}`}
+                        accessibilityState={{ disabled: !point }}
+                        disabled={!point}
+                        onPress={() => focusMember(member.user_id)}
+                        style={({ pressed }) => [styles.crewChip, pressed && styles.pressed]}
+                      >
+                        <View
+                          style={[
+                            styles.crewDot,
+                            {
+                              backgroundColor:
+                                point && !stale ? memberColor(member.user_id) : STALE_COLOR,
+                            },
+                          ]}
+                        >
+                          <Text style={styles.crewInitial}>{initial(member.first_name)}</Text>
+                        </View>
+                        <View>
+                          <Text style={styles.crewName} numberOfLines={1}>
+                            {member.first_name}
+                          </Text>
+                          <Text
+                            style={[styles.crewState, point && !stale && styles.crewStateLive]}
+                            numberOfLines={1}
+                          >
+                            {state}
+                          </Text>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              ) : null}
               <View style={styles.divider} />
             </>
           ) : null}
@@ -317,7 +654,7 @@ export default function MapScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Create a group"
-              onPress={() => open('create')}
+              onPress={() => startCreate()}
               style={({ pressed }) => [styles.navItem, pressed && styles.pressed]}
             >
               <View style={styles.centerButton}>
@@ -335,37 +672,134 @@ export default function MapScreen() {
         onClose={() => setPanel(null)}
         busy={group.busy || loggingOut}
       >
-        {(panel === 'create' || panel === 'join') && (
+        {panel === 'join' && (
           <>
-            <Text style={styles.copy}>
-              {panel === 'create'
-                ? 'Give your adventure a name. We’ll make an invite for your friends.'
-                : 'Enter the invite code shared by someone in your group.'}
-            </Text>
-            <FormField
-              label={panel === 'create' ? 'Group name' : 'Invite code'}
+            <Text style={styles.copy}>Enter the 6-digit code someone in your group shared.</Text>
+            <CodeInput
+              label="Invite code"
               value={value}
-              onChangeText={setValue}
+              onChange={setValue}
+              onComplete={(code) => void submit(code)}
               editable={!group.busy}
-              autoCapitalize={panel === 'join' ? 'characters' : 'sentences'}
-              autoCorrect={panel !== 'join'}
-              returnKeyType="go"
-              onSubmitEditing={submit}
-              maxLength={panel === 'create' ? 100 : 64}
+              autoFocus
             />
             <Button
-              title={panel === 'create' ? 'Create group' : 'Join group'}
-              onPress={submit}
+              title="Join group"
+              onPress={() => void submit()}
               loading={group.busy}
-              disabled={!group.ready || !value.trim()}
+              disabled={!group.ready || value.length !== 6}
             />
+          </>
+        )}
+        {panel === 'create' && (
+          <>
+            <Text style={styles.copy}>
+              Name your adventure and choose where you’re heading. Only you can change the
+              destination later.
+            </Text>
+            <FormField
+              label="Group name"
+              value={groupName}
+              onChangeText={setGroupName}
+              editable={!group.busy}
+              returnKeyType="next"
+              maxLength={100}
+            />
+            {createPlace ? (
+              <>
+                <FormField
+                  label="Destination"
+                  value={createPlace.name}
+                  placeholder="Finding the address…"
+                  onChangeText={(name) =>
+                    setCreatePlace((current) => current && { ...current, name })
+                  }
+                  editable={!group.busy}
+                  maxLength={100}
+                />
+                <Text style={styles.hint}>
+                  {createPlace.latitude.toFixed(5)}, {createPlace.longitude.toFixed(5)}
+                </Text>
+                <Button
+                  title="Choose a different place"
+                  secondary
+                  onPress={() => setCreatePlace(null)}
+                  disabled={group.busy}
+                />
+              </>
+            ) : (
+              placeSearch('create')
+            )}
+            <Button
+              title="Create group"
+              onPress={() => void submit()}
+              loading={group.busy}
+              disabled={!group.ready || !groupName.trim() || !createPlace}
+            />
+          </>
+        )}
+        {panel === 'destination' && (
+          <>
+            {draft ? (
+              <>
+                <Text style={styles.copy}>
+                  Everyone in {group.selected?.name ?? 'the group'} will see this spot and a route
+                  to it.
+                </Text>
+                <FormField
+                  label="Name"
+                  value={draft.name}
+                  placeholder="Finding the address…"
+                  onChangeText={(name) => setDraft((current) => current && { ...current, name })}
+                  editable={!destination.busy}
+                  returnKeyType="done"
+                  onSubmitEditing={confirmDestination}
+                  maxLength={100}
+                />
+                <Text style={styles.hint}>
+                  {draft.latitude.toFixed(5)}, {draft.longitude.toFixed(5)}
+                </Text>
+                <Button
+                  title="Change destination"
+                  onPress={confirmDestination}
+                  loading={destination.busy}
+                />
+                <Button title="Back" secondary onPress={() => setDraft(null)} />
+              </>
+            ) : (
+              <>
+                {destination.destination ? (
+                  <Text style={styles.copy}>
+                    Heading to <Text style={styles.strong}>{destination.destination.name}</Text>.
+                  </Text>
+                ) : null}
+                {destination.destination ? (
+                  <Button
+                    title="Show route"
+                    secondary
+                    onPress={() => {
+                      setPanel(null);
+                      fitTrip();
+                    }}
+                  />
+                ) : null}
+                {destination.canEdit ? (
+                  placeSearch('destination')
+                ) : (
+                  <Text style={styles.hint}>
+                    Only the person who created this group can change the destination.
+                  </Text>
+                )}
+              </>
+            )}
+            {destination.message ? <Text style={styles.error}>{destination.message}</Text> : null}
           </>
         )}
         {panel === 'groups' && (
           <>
             <Text style={styles.copy}>
-              Groups you’ve opened on this device. Creating, joining, or switching a group never
-              starts location sharing.
+              Groups you’ve opened on this device. Opening a group shares your location with it
+              while Rally is open.
             </Text>
             {!group.ready && <Text style={styles.hint}>Restoring your groups…</Text>}
             {group.ready && group.groups.length === 0 && (
@@ -395,7 +829,7 @@ export default function MapScreen() {
             {group.selected && (
               <Button title="Use my personal map" secondary onPress={() => select(null)} />
             )}
-            <Button title="Create group" onPress={() => open('create')} />
+            <Button title="Create group" onPress={() => startCreate()} />
             <Button title="Join with an invite" secondary onPress={() => open('join')} />
           </>
         )}
@@ -406,7 +840,7 @@ export default function MapScreen() {
               <View style={styles.invite}>
                 <Text style={styles.eyebrow}>INVITE CODE</Text>
                 <Text selectable style={styles.inviteCode}>
-                  {group.selected.inviteCode}
+                  {formatInviteCode(group.selected.inviteCode)}
                 </Text>
                 <Button
                   title="Share invite"
@@ -435,8 +869,10 @@ export default function MapScreen() {
             })}
             {!live.sharing && (
               <Text style={styles.hint}>
-                Live updates connect when you start sharing. Stopped members’ last positions may
-                remain visible to peers until marked stale.
+                {live.paused
+                  ? 'Live updates stopped. Reopen the group to reconnect.'
+                  : 'Live updates connect once your location is ready.'}{' '}
+                Stopped members’ last positions may remain visible to peers until marked stale.
               </Text>
             )}
             <Button
@@ -475,8 +911,8 @@ export default function MapScreen() {
           <>
             <Text style={styles.copy}>
               Rally needs your location to show you on the map. Location access is turned off for
-              Rally, so turn it on in Settings. Sharing with a group still stays off until you
-              choose Start sharing.
+              Rally, so turn it on in Settings. Once it’s on, Rally shares your location with the
+              group you have open.
             </Text>
             <Button
               title="Open Settings"
@@ -491,11 +927,11 @@ export default function MapScreen() {
         {panel === 'profile' && (
           <>
             <Text style={styles.copy}>
-              You’re signed in on this device. Your location is private until you choose a group and
-              start sharing.
+              You’re signed in on this device. Your location is shared only with the group you have
+              open, and only while Rally is open.
             </Text>
             <Text style={styles.hint}>
-              Sharing pauses when Rally leaves the foreground. Tap Start sharing when you return.
+              Sharing pauses when Rally leaves the foreground and resumes when you return.
             </Text>
             <Button
               title={
@@ -620,19 +1056,55 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sharePill: {
-    height: 44,
+  crewRow: { gap: 8, paddingHorizontal: 12, paddingBottom: 10 },
+  crewChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 16,
+    gap: 8,
+    paddingLeft: 5,
+    paddingRight: 12,
+    paddingVertical: 5,
     borderRadius: 22,
-    backgroundColor: INK,
+    backgroundColor: '#F1F3EC',
   },
-  stopPill: { backgroundColor: '#F8E9E6' },
-  shareText: { fontSize: 14, fontWeight: '700', color: PAPER },
-  stopText: { color: DANGER },
-  disabled: { opacity: 0.4 },
+  crewDot: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  crewInitial: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  crewName: { maxWidth: 110, fontSize: 13, fontWeight: '700', color: DARK },
+  crewState: { fontSize: 11, color: MUTED },
+  crewStateLive: { color: '#5D8040', fontWeight: '600' },
+  strong: { fontWeight: '700', color: DARK },
+  searchActions: { flexDirection: 'row', gap: 10 },
+  pickBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 16,
+    backgroundColor: PAPER,
+    ...shadow(0.15, 12, 4),
+  },
+  pickText: { flex: 1, fontSize: 14, fontWeight: '600', color: DARK },
+  pickCancel: { fontSize: 14, fontWeight: '700', color: DANGER },
+  tripRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: 12,
+    marginBottom: 10,
+    paddingHorizontal: 12,
+    minHeight: 40,
+    borderRadius: 14,
+    backgroundColor: '#F6EFE9',
+  },
+  tripName: { flexShrink: 1, fontSize: 14, fontWeight: '700', color: DARK },
+  tripEta: { marginLeft: 'auto', flexShrink: 1, fontSize: 13, fontWeight: '600', color: INK },
   divider: { height: StyleSheet.hairlineWidth, marginHorizontal: 16, backgroundColor: '#DFE4D6' },
   nav: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4 },
   navItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 56 },
