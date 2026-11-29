@@ -14,7 +14,7 @@ module.exports = ({ config }) => {
         'expo-location',
         {
           locationWhenInUsePermission:
-            'Rally uses your location to center your map. Sharing with your group starts only when you choose Start sharing.',
+            'Rally uses your location to center your map and share it with the group you have open while the app is in use.',
           locationAlwaysAndWhenInUsePermission: false,
           locationAlwaysPermission: false,
           motionUsagePermission: false,
