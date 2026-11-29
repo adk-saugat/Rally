@@ -3,7 +3,10 @@ package service
 import (
 	"context"
 	"crypto/rand"
-	"encoding/hex"
+	"errors"
+	"fmt"
+	"math"
+	"math/big"
 	"strings"
 
 	"github.com/adk-saugat/rally/services/group/internal/repository"
@@ -15,11 +18,14 @@ type UserDirectory interface {
 }
 
 type GroupService interface {
-	CreateGroup(ctx context.Context, name, userID string) (*types.Group, error)
+	CreateGroup(ctx context.Context, name, userID string, destination types.Destination) (*types.Group, *types.Destination, error)
 	JoinGroup(ctx context.Context, inviteCode, userID string) (*types.Group, error)
 	ListMembers(ctx context.Context, groupID, userID string) ([]*types.User, error)
 	IsMember(ctx context.Context, groupID, userID string) (bool, error)
 	LeaveGroup(ctx context.Context, groupID, userID string) error
+	// GetDestination also reports whether userID may change it.
+	GetDestination(ctx context.Context, groupID, userID string) (*types.Destination, bool, error)
+	SetDestination(ctx context.Context, groupID, userID string, destination types.Destination) (*types.Destination, error)
 }
 
 type groupService struct {
@@ -31,32 +37,37 @@ func NewGroupService(repo repository.GroupRepository, users UserDirectory) Group
 	return &groupService{repo: repo, users: users}
 }
 
-func (service *groupService) CreateGroup(ctx context.Context, name, userID string) (*types.Group, error) {
+func (service *groupService) CreateGroup(ctx context.Context, name, userID string, destination types.Destination) (*types.Group, *types.Destination, error) {
 	userID = strings.TrimSpace(userID)
 	if userID == "" {
-		return nil, types.ErrUnauthorized
+		return nil, nil, types.ErrUnauthorized
 	}
 
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return nil, types.ErrInvalidInput
+		return nil, nil, types.ErrInvalidInput
+	}
+	if err := normalizeDestination(&destination); err != nil {
+		return nil, nil, err
 	}
 
-	inviteCode, err := generateInviteCode()
-	if err != nil {
-		return nil, err
+	// 6-digit codes can collide; try a few fresh ones before giving up.
+	for attempt := 0; attempt < 5; attempt++ {
+		inviteCode, err := generateInviteCode()
+		if err != nil {
+			return nil, nil, err
+		}
+		group := &types.Group{Name: name, InviteCode: inviteCode}
+		err = service.repo.CreateGroup(ctx, group, userID, &destination)
+		if errors.Is(err, types.ErrInviteCodeTaken) {
+			continue
+		}
+		if err != nil {
+			return nil, nil, err
+		}
+		return group, &destination, nil
 	}
-
-	group := &types.Group{
-		Name:       name,
-		InviteCode: inviteCode,
-	}
-
-	if err := service.repo.CreateGroup(ctx, group, userID); err != nil {
-		return nil, err
-	}
-
-	return group, nil
+	return nil, nil, errors.New("could not allocate an invite code")
 }
 
 func (service *groupService) JoinGroup(ctx context.Context, inviteCode, userID string) (*types.Group, error) {
@@ -65,7 +76,7 @@ func (service *groupService) JoinGroup(ctx context.Context, inviteCode, userID s
 		return nil, types.ErrUnauthorized
 	}
 
-	inviteCode = strings.TrimSpace(inviteCode)
+	inviteCode = normalizeInviteCode(inviteCode)
 	if inviteCode == "" {
 		return nil, types.ErrInvalidInput
 	}
@@ -160,10 +171,102 @@ func (service *groupService) LeaveGroup(ctx context.Context, groupID, userID str
 	return service.repo.LeaveGroup(ctx, groupID, userID)
 }
 
+// requireMember checks the IDs and that the caller belongs to the group.
+func (service *groupService) requireMember(ctx context.Context, groupID, userID string) (string, string, error) {
+	userID = strings.TrimSpace(userID)
+	if userID == "" {
+		return "", "", types.ErrUnauthorized
+	}
+	groupID = strings.TrimSpace(groupID)
+	if groupID == "" {
+		return "", "", types.ErrInvalidInput
+	}
+	isMember, err := service.repo.IsMember(ctx, groupID, userID)
+	if err != nil {
+		return "", "", err
+	}
+	if !isMember {
+		return "", "", types.ErrPermissionDenied
+	}
+	return groupID, userID, nil
+}
+
+func (service *groupService) GetDestination(ctx context.Context, groupID, userID string) (*types.Destination, bool, error) {
+	groupID, userID, err := service.requireMember(ctx, groupID, userID)
+	if err != nil {
+		return nil, false, err
+	}
+	creator, err := service.repo.Creator(ctx, groupID)
+	if err != nil {
+		return nil, false, err
+	}
+	destination, err := service.repo.GetDestination(ctx, groupID)
+	if err != nil {
+		return nil, false, err
+	}
+	return destination, creator == "" || creator == userID, nil
+}
+
+func (service *groupService) SetDestination(ctx context.Context, groupID, userID string, destination types.Destination) (*types.Destination, error) {
+	groupID, userID, err := service.requireMember(ctx, groupID, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := normalizeDestination(&destination); err != nil {
+		return nil, err
+	}
+
+	// Only the creator may change it. Older groups have no recorded creator; the first
+	// member to set a destination claims the group.
+	creator, err := service.repo.Creator(ctx, groupID)
+	if err != nil {
+		return nil, err
+	}
+	if creator == "" {
+		if err := service.repo.ClaimCreator(ctx, groupID, userID); err != nil {
+			return nil, err
+		}
+		if creator, err = service.repo.Creator(ctx, groupID); err != nil {
+			return nil, err
+		}
+	}
+	if creator != userID {
+		return nil, types.ErrPermissionDenied
+	}
+	destination.SetByUserID = userID
+
+	if err := service.repo.SetDestination(ctx, groupID, &destination); err != nil {
+		return nil, err
+	}
+	return &destination, nil
+}
+
+func normalizeDestination(destination *types.Destination) error {
+	destination.Name = strings.TrimSpace(destination.Name)
+	if destination.Name == "" {
+		destination.Name = "Destination"
+	}
+	if len(destination.Name) > 200 ||
+		math.IsNaN(destination.Latitude) || math.IsNaN(destination.Longitude) ||
+		destination.Latitude < -90 || destination.Latitude > 90 ||
+		destination.Longitude < -180 || destination.Longitude > 180 {
+		return types.ErrInvalidInput
+	}
+	return nil
+}
+
+// generateInviteCode returns 6 random digits, stored without the dash the app shows.
 func generateInviteCode() (string, error) {
-	buffer := make([]byte, 4)
-	if _, err := rand.Read(buffer); err != nil {
+	number, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
+	if err != nil {
 		return "", err
 	}
-	return hex.EncodeToString(buffer), nil
+	return fmt.Sprintf("%06d", number.Int64()), nil
+}
+
+// normalizeInviteCode accepts "482-913", "482 913" or "482913". Older 8-character
+// codes still work too.
+func normalizeInviteCode(code string) string {
+	return strings.ToLower(strings.NewReplacer("-", "", " ", "").Replace(strings.TrimSpace(code)))
 }

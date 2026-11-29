@@ -19,11 +19,13 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	GroupService_CreateGroup_FullMethodName = "/group.v1.GroupService/CreateGroup"
-	GroupService_JoinGroup_FullMethodName   = "/group.v1.GroupService/JoinGroup"
-	GroupService_ListMembers_FullMethodName = "/group.v1.GroupService/ListMembers"
-	GroupService_IsMember_FullMethodName    = "/group.v1.GroupService/IsMember"
-	GroupService_LeaveGroup_FullMethodName  = "/group.v1.GroupService/LeaveGroup"
+	GroupService_CreateGroup_FullMethodName    = "/group.v1.GroupService/CreateGroup"
+	GroupService_JoinGroup_FullMethodName      = "/group.v1.GroupService/JoinGroup"
+	GroupService_ListMembers_FullMethodName    = "/group.v1.GroupService/ListMembers"
+	GroupService_IsMember_FullMethodName       = "/group.v1.GroupService/IsMember"
+	GroupService_LeaveGroup_FullMethodName     = "/group.v1.GroupService/LeaveGroup"
+	GroupService_GetDestination_FullMethodName = "/group.v1.GroupService/GetDestination"
+	GroupService_SetDestination_FullMethodName = "/group.v1.GroupService/SetDestination"
 )
 
 // GroupServiceClient is the client API for GroupService service.
@@ -35,6 +37,8 @@ type GroupServiceClient interface {
 	ListMembers(ctx context.Context, in *ListMembersRequest, opts ...grpc.CallOption) (*ListMembersResponse, error)
 	IsMember(ctx context.Context, in *IsMemberRequest, opts ...grpc.CallOption) (*IsMemberResponse, error)
 	LeaveGroup(ctx context.Context, in *LeaveGroupRequest, opts ...grpc.CallOption) (*LeaveGroupResponse, error)
+	GetDestination(ctx context.Context, in *GetDestinationRequest, opts ...grpc.CallOption) (*GetDestinationResponse, error)
+	SetDestination(ctx context.Context, in *SetDestinationRequest, opts ...grpc.CallOption) (*SetDestinationResponse, error)
 }
 
 type groupServiceClient struct {
@@ -95,6 +99,26 @@ func (c *groupServiceClient) LeaveGroup(ctx context.Context, in *LeaveGroupReque
 	return out, nil
 }
 
+func (c *groupServiceClient) GetDestination(ctx context.Context, in *GetDestinationRequest, opts ...grpc.CallOption) (*GetDestinationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetDestinationResponse)
+	err := c.cc.Invoke(ctx, GroupService_GetDestination_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *groupServiceClient) SetDestination(ctx context.Context, in *SetDestinationRequest, opts ...grpc.CallOption) (*SetDestinationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetDestinationResponse)
+	err := c.cc.Invoke(ctx, GroupService_SetDestination_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // GroupServiceServer is the server API for GroupService service.
 // All implementations must embed UnimplementedGroupServiceServer
 // for forward compatibility.
@@ -104,6 +128,8 @@ type GroupServiceServer interface {
 	ListMembers(context.Context, *ListMembersRequest) (*ListMembersResponse, error)
 	IsMember(context.Context, *IsMemberRequest) (*IsMemberResponse, error)
 	LeaveGroup(context.Context, *LeaveGroupRequest) (*LeaveGroupResponse, error)
+	GetDestination(context.Context, *GetDestinationRequest) (*GetDestinationResponse, error)
+	SetDestination(context.Context, *SetDestinationRequest) (*SetDestinationResponse, error)
 	mustEmbedUnimplementedGroupServiceServer()
 }
 
@@ -128,6 +154,12 @@ func (UnimplementedGroupServiceServer) IsMember(context.Context, *IsMemberReques
 }
 func (UnimplementedGroupServiceServer) LeaveGroup(context.Context, *LeaveGroupRequest) (*LeaveGroupResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method LeaveGroup not implemented")
+}
+func (UnimplementedGroupServiceServer) GetDestination(context.Context, *GetDestinationRequest) (*GetDestinationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetDestination not implemented")
+}
+func (UnimplementedGroupServiceServer) SetDestination(context.Context, *SetDestinationRequest) (*SetDestinationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetDestination not implemented")
 }
 func (UnimplementedGroupServiceServer) mustEmbedUnimplementedGroupServiceServer() {}
 func (UnimplementedGroupServiceServer) testEmbeddedByValue()                      {}
@@ -240,6 +272,42 @@ func _GroupService_LeaveGroup_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _GroupService_GetDestination_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetDestinationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GroupServiceServer).GetDestination(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GroupService_GetDestination_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GroupServiceServer).GetDestination(ctx, req.(*GetDestinationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _GroupService_SetDestination_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetDestinationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GroupServiceServer).SetDestination(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GroupService_SetDestination_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GroupServiceServer).SetDestination(ctx, req.(*SetDestinationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // GroupService_ServiceDesc is the grpc.ServiceDesc for GroupService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -266,6 +334,14 @@ var GroupService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "LeaveGroup",
 			Handler:    _GroupService_LeaveGroup_Handler,
+		},
+		{
+			MethodName: "GetDestination",
+			Handler:    _GroupService_GetDestination_Handler,
+		},
+		{
+			MethodName: "SetDestination",
+			Handler:    _GroupService_SetDestination_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

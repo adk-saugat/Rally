@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/adk-saugat/rally/shared/types"
 	"github.com/jackc/pgx/v5"
@@ -11,12 +12,20 @@ import (
 )
 
 type GroupRepository interface {
-	CreateGroup(ctx context.Context, group *types.Group, creatorUserID string) error
+	// CreateGroup stores the group, its creator's membership, and its destination together.
+	CreateGroup(ctx context.Context, group *types.Group, creatorUserID string, destination *types.Destination) error
 	GetGroupByInviteCode(ctx context.Context, inviteCode string) (*types.Group, error)
 	JoinGroup(ctx context.Context, groupID, userID string) error
 	ListMembers(ctx context.Context, groupID string) ([]*types.User, error)
 	IsMember(ctx context.Context, groupID, userID string) (bool, error)
 	LeaveGroup(ctx context.Context, groupID, userID string) error
+	// GetDestination returns nil when the group has no destination.
+	GetDestination(ctx context.Context, groupID string) (*types.Destination, error)
+	SetDestination(ctx context.Context, groupID string, destination *types.Destination) error
+	// Creator returns who created the group, or "" for groups made before it was recorded.
+	Creator(ctx context.Context, groupID string) (string, error)
+	// ClaimCreator records userID as creator if none is recorded yet.
+	ClaimCreator(ctx context.Context, groupID, userID string) error
 }
 
 type groupRepository struct {
@@ -39,7 +48,7 @@ func Connect(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 	return pool, nil
 }
 
-func (repo *groupRepository) CreateGroup(ctx context.Context, group *types.Group, creatorUserID string) error {
+func (repo *groupRepository) CreateGroup(ctx context.Context, group *types.Group, creatorUserID string, destination *types.Destination) error {
 	transaction, err := repo.pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -47,9 +56,13 @@ func (repo *groupRepository) CreateGroup(ctx context.Context, group *types.Group
 	defer transaction.Rollback(ctx)
 
 	err = transaction.QueryRow(ctx,
-		"INSERT INTO groups (name, invite_code) VALUES ($1, $2) RETURNING id",
-		group.Name, group.InviteCode).Scan(&group.ID)
+		"INSERT INTO groups (name, invite_code, created_by) VALUES ($1, $2, $3) RETURNING id",
+		group.Name, group.InviteCode, creatorUserID).Scan(&group.ID)
 	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "groups_invite_code_key" {
+			return types.ErrInviteCodeTaken
+		}
 		return err
 	}
 
@@ -59,6 +72,17 @@ func (repo *groupRepository) CreateGroup(ctx context.Context, group *types.Group
 	if err != nil {
 		return err
 	}
+
+	var updatedAt time.Time
+	err = transaction.QueryRow(ctx, `
+		INSERT INTO group_destinations (group_id, name, latitude, longitude, set_by)
+		VALUES ($1, $2, $3, $4, $5) RETURNING updated_at`,
+		group.ID, destination.Name, destination.Latitude, destination.Longitude, creatorUserID).Scan(&updatedAt)
+	if err != nil {
+		return err
+	}
+	destination.SetByUserID = creatorUserID
+	destination.UpdatedAtUnixMs = updatedAt.UnixMilli()
 
 	return transaction.Commit(ctx)
 }
@@ -149,4 +173,58 @@ func (repo *groupRepository) LeaveGroup(ctx context.Context, groupID, userID str
 	}
 
 	return transaction.Commit(ctx)
+}
+
+func (repo *groupRepository) GetDestination(ctx context.Context, groupID string) (*types.Destination, error) {
+	var destination types.Destination
+	var updatedAt time.Time
+	err := repo.pool.QueryRow(ctx,
+		"SELECT name, latitude, longitude, set_by, updated_at FROM group_destinations WHERE group_id = $1",
+		groupID).Scan(&destination.Name, &destination.Latitude, &destination.Longitude, &destination.SetByUserID, &updatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	destination.UpdatedAtUnixMs = updatedAt.UnixMilli()
+	return &destination, nil
+}
+
+func (repo *groupRepository) SetDestination(ctx context.Context, groupID string, destination *types.Destination) error {
+	var updatedAt time.Time
+	err := repo.pool.QueryRow(ctx, `
+		INSERT INTO group_destinations (group_id, name, latitude, longitude, set_by, updated_at)
+		VALUES ($1, $2, $3, $4, $5, now())
+		ON CONFLICT (group_id) DO UPDATE SET
+			name = EXCLUDED.name, latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude,
+			set_by = EXCLUDED.set_by, updated_at = EXCLUDED.updated_at
+		RETURNING updated_at`,
+		groupID, destination.Name, destination.Latitude, destination.Longitude, destination.SetByUserID).Scan(&updatedAt)
+	if err != nil {
+		return err
+	}
+	destination.UpdatedAtUnixMs = updatedAt.UnixMilli()
+	return nil
+}
+
+func (repo *groupRepository) Creator(ctx context.Context, groupID string) (string, error) {
+	var creator *string
+	err := repo.pool.QueryRow(ctx, "SELECT created_by::text FROM groups WHERE id = $1", groupID).Scan(&creator)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", types.ErrNotFound
+	}
+	if err != nil {
+		return "", err
+	}
+	if creator == nil {
+		return "", nil
+	}
+	return *creator, nil
+}
+
+func (repo *groupRepository) ClaimCreator(ctx context.Context, groupID, userID string) error {
+	_, err := repo.pool.Exec(ctx,
+		"UPDATE groups SET created_by = $2 WHERE id = $1 AND created_by IS NULL", groupID, userID)
+	return err
 }
